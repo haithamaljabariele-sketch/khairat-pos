@@ -60,6 +60,8 @@ input,select{font:inherit}
 @keyframes sp{to{transform:rotate(360deg)}}
 kbd{font:inherit;font-size:.68rem;font-weight:600;opacity:.75;border:1px solid currentColor;border-radius:5px;padding:0 4px;margin-inline-start:6px;vertical-align:middle}
 kbd:empty{display:none}
+.tbadge{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:999px;background:#e5484d;color:#fff;font-size:.78rem;font-style:normal;font-weight:700;margin-inline-start:6px;padding:0 5px}
+.tbtn.alert{background:#fff;color:var(--accent-d);font-weight:700}
 .tbtn.close{background:rgba(255,255,255,.92);color:var(--accent-d);border-color:#fff;font-weight:700}
 
 /* the till: the invoice takes the screen; barcode, quantity and a number pad sit beside it (touch screen) */
@@ -207,7 +209,7 @@ table.hist th{color:var(--muted);font-size:.8rem;font-weight:600}
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '1.5',
+  VERSION: '1.6',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -383,11 +385,11 @@ async function closePos(){
       <div id="hBox" hidden><div class="muted" style="font-size:.9rem;margin:6px 0">الكاشير المستلم يكتب اسم دخوله وكلمة مروره بنفسه: بذلك يقرّ باستلام النقد وتنتقل العهدة إليه.</div>
         <div class="fld"><label for="hU">اسم دخول المستلم</label><input id="hU" autocapitalize="none" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:left"></div>
         <div class="fld" style="margin-top:8px"><label for="hP">كلمة مرور المستلم</label><input id="hP" type="password" autocomplete="off" dir="ltr" style="text-align:left"></div></div>
-      <div class="muted" id="hNote" style="font-size:.9rem;margin-top:6px">بدون تسليم: يبقى نقد هذا الإغلاق بعهدتك حتى يستلمه مدير الفروع ويؤكّد.</div></div>
+      <div class="muted" id="hNote" style="font-size:.9rem;margin-top:6px">بدون تسليم: <b>يُغلق يوم الفرع</b> ولا تُفتح نقطة البيع بعدها إلا بموافقة المدير أو الإدارة، ويبقى النقد بعهدتك حتى يستلمه مدير الفروع.</div></div>
     <div class="err" id="ce" hidden></div>
-    <button type="button" class="btn1" id="cPrint">طباعة تسوية المبيعات وإغلاق</button>
+    <button type="button" class="btn1" id="cPrint">طباعة التسوية وإغلاق يوم الفرع</button>
     <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button></div>`);
-  $('#hOn').onchange = e => { $('#hBox').hidden = !e.target.checked; $('#hNote').hidden = e.target.checked; if (e.target.checked) $('#hU').focus(); };
+  $('#hOn').onchange = e => { $('#hBox').hidden = !e.target.checked; $('#hNote').hidden = e.target.checked; $('#cPrint').textContent = e.target.checked ? 'طباعة التسوية وتسليم الصندوق' : 'طباعة التسوية وإغلاق يوم الفرع'; if (e.target.checked) $('#hU').focus(); };
   if (card) { $('#vPick').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const u = await shrinkPhoto(f); photo = u.split(',')[1]; $('#ce').hidden = true; const p = $('#vPrev'); p.src = u; p.hidden = false; $('#vLater').checked = false; } catch (x) { toast(x.message, true); } }; }
   const go = async print => { const er = $('#ce'), fail = m => { er.textContent = m; er.hidden = false; }; er.hidden = true;
     const p = {};
@@ -424,7 +426,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bHist">الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">تحديث</button><button class="tbtn close" type="button" id="bOut">إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bTr">التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">تحديث</button><button class="tbtn close" type="button" id="bOut">إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -468,6 +470,7 @@ function shell(){
   $('#bOut').onclick = closePos;
   $('#bRef').onclick = () => loadCatalog();
   $('#bHist').onclick = () => history();
+  $('#bTr').onclick = transfers; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
   $('#bReturn').onclick = () => soon('مرتجع فاتورة', ['اختيار الفاتورة برقمها أو بمسح الباركود المطبوع عليها', 'تحديد الأصناف والكميات المرتجعة (لا تزيد عن المباع)', 'إرجاع المبلغ نقداً أو على الفيزا وطباعة إشعار المرتجع', 'يُرسل المرتجع إلى نظام الفوترة مرتبطاً بالفاتورة الأصلية']);
   sel = null; renderHeld(); applyKeys(); renderCart(); tick(); renderQueue(); sc.focus();
@@ -631,6 +634,29 @@ function printReceipt(s){
     ${change > 0 ? `<tr><td>المستلم</td><td class="l">${money(s.cash_given)}</td></tr><tr><td>الباقي</td><td class="l">${money(change)}</td></tr>` : ''}</table><hr>
     <div class="c">شكراً لزيارتكم</div>`;
   if (store.get('pos_print', true)) setTimeout(() => { try { window.print(); } catch(e){} }, 60);
+}
+// transfers sent to this branch wait here until the cashier accepts or refuses them
+let trSeen = 0;
+async function pollTransfers(){
+  if (!S || !$('#trN')) return;
+  try { const t = await rpc('pos_transfers', {p_token: S.token}), n = t.incoming.length, el = $('#trN'); if (!el) return;
+    el.hidden = !n; el.textContent = n; $('#bTr').classList.toggle('alert', n > 0);
+    if (n > trSeen) { beep(true); toast(`تحويل وارد بانتظار القبول (${n})`); } trSeen = n; } catch (e) {}
+}
+setInterval(pollTransfers, 60000);
+async function transfers(){
+  const card = (t, act) => `<div class="box"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(t.from)} ← ${esc(t.to)}</b><span class="muted num">${new Date(t.at).toLocaleString('en-GB', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})}</span></div>
+    <div class="muted" style="font-size:.9rem">أرسله ${esc(t.by)}${t.note ? ' · ' + esc(t.note) : ''}${act ? '' : ' · ' + (t.status === 'accepted' ? 'مقبول' : t.status === 'rejected' ? 'مرفوض' : 'بانتظار قبول الفرع المستلم')}</div>
+    ${(t.lines || []).map(l => `<div style="display:flex;justify-content:space-between"><span>${esc(l.name)}</span><b class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''}</b></div>`).join('')}
+    ${act ? `<div class="dlg-foot"><button type="button" class="btn2" data-no="${t.id}" style="color:var(--bad)">رفض</button><button type="button" class="btn1" data-ok="${t.id}">استلمتُ البضاعة — قبول</button></div>` : ''}</div>`;
+  const draw = t => { dialog(`<h2>التحويلات</h2><div id="trb" style="display:flex;flex-direction:column;gap:10px">${t.incoming.length ? '<b>بانتظار قبولك</b>' + t.incoming.map(x => card(x, true)).join('') : '<div class="muted">لا تحويلات واردة بانتظار القبول.</div>'}
+      ${t.recent.length ? '<b>آخر التحويلات</b>' + t.recent.slice(0, 12).map(x => card(x)).join('') : ''}</div><div class="muted" style="font-size:.9rem">إرسال تحويل لفرع آخر يكون من موقع الهاتف.</div>
+      <div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`, 'wide');
+    $('#dNo').onclick = closeDlg;
+    $('#trb').onclick = async e => { const b = e.target.closest('[data-ok],[data-no]'); if (!b) return; b.disabled = true;
+      try { const n = await rpc('pos_decide_transfer', {p_token: S.token, p_id: Number(b.dataset.ok || b.dataset.no), p_ok: !!b.dataset.ok}); toast(b.dataset.ok ? 'قُبل التحويل ودخل مخزون الفرع' : 'رُفض التحويل'); draw(n); pollTransfers(); }
+      catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } }; };
+  try { draw(await rpc('pos_transfers', {p_token: S.token})); } catch (e) { if (!e.ended) toast(e.message, true); }
 }
 // a screen that is laid out now and built later
 function soon(title, points){
