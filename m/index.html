@@ -1,8 +1,205 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>موقع الموظفين — خيرات العز</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f6f5;color:#14201c;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:20px;box-sizing:border-box}
-.c{max-width:420px;background:#fff;border:1px solid #d9e2de;border-radius:18px;padding:26px;text-align:center}img{border-radius:14px}h1{font-size:1.25rem;margin:12px 0 4px}p{color:#5f6e69;line-height:1.8;margin:8px 0}
-ul{text-align:right;line-height:2;padding-inline-start:20px;margin:10px 0 0}b{color:#155244}</style></head>
-<body><div class="c"><img src="../icon-192.png" width="84" height="84" alt=""><h1>موقع الموظفين</h1><p><b>قيد التجهيز</b> — سيُفتح هنا قريباً:</p>
-<ul><li>تسجيل الحضور والانصراف</li><li>إدخال المشتريات والمصاريف مع صورة الفاتورة</li><li>فتح الصندوق وإغلاقه</li><li>الجرد اليومي واستلام التحويلات</li></ul></div></body></html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1d6b58">
+<title>موظفو خيرات العز</title><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f3f6f5;--surface:#fff;--sunk:#eaf0ee;--line:#d9e2de;--ink:#14201c;--muted:#5f6e69;--accent:#1d6b58;--accent-d:#155244;--accent-soft:#e0efe9;--good:#2f7d4f;--bad:#b4372f;--bad-soft:#f9e6e4;--warn:#a86a12;--warn-soft:#f8eedb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}.muted{color:var(--muted)}[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.top b{flex:1;min-width:0;font-size:1.05rem}.top small{display:block;font-weight:400;opacity:.85;font-size:.8rem}
+.tb{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;min-height:42px;padding:0 14px}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;min-height:92px;font-weight:600;font-size:1.02rem;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.tile span{font-size:1.6rem}.tile:active{background:var(--accent-soft);border-color:var(--accent)}.badge{position:absolute;top:8px;inset-inline-start:8px;background:var(--bad);color:#fff;border-radius:999px;min-width:24px;height:24px;font-size:.8rem;display:grid;place-items:center;padding:0 6px}
+.bal{display:flex;justify-content:space-between;align-items:baseline}.bal .num{font-size:1.6rem;font-weight:700;color:var(--accent-d)}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}.fld label{font-size:.86rem;color:var(--muted);font-weight:500}
+.fld input,.fld select,.fld textarea{background:var(--bg);border:1.5px solid var(--line);border-radius:11px;padding:12px;font-size:1.05rem;color:var(--ink);width:100%;min-height:50px}
+.fld input:focus,.fld select:focus{border-color:var(--accent);outline:none;background:#fff}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:12px;min-height:54px;font-size:1.08rem;font-weight:600;width:100%}.btn[disabled]{opacity:.55}
+.btn2{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;min-height:50px;font-weight:600;width:100%}.btn2.sm{width:auto;min-height:42px;padding:0 14px}
+.err{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:9px 12px;font-size:.93rem;margin-bottom:12px}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 86px 86px 40px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ln.two{grid-template-columns:minmax(0,1fr) 100px 40px}
+.ln input{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:9px;padding:0 8px;text-align:center;direction:ltr;background:var(--bg)}.ln b{overflow-wrap:anywhere}.x{border:none;background:none;color:var(--muted);font-size:1.3rem;min-height:44px}
+.sum{display:flex;justify-content:space-between;font-weight:700;font-size:1.15rem;padding:10px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.chip{white-space:nowrap;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:0 16px;min-height:42px;color:var(--ink)}.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:right;background:var(--surface);border:none;border-bottom:1px solid var(--line);min-height:52px;padding:6px 4px;color:var(--ink)}.pick:active{background:var(--accent-soft)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:none}
+.gh{font-weight:700;color:var(--accent-d);margin:14px 0 4px;font-size:.95rem}
+.pill{border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600;white-space:nowrap}.pill.g{background:var(--accent-soft);color:var(--good)}.pill.w{background:var(--warn-soft);color:var(--warn)}.pill.b{background:var(--bad-soft);color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}img.pv{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:block;margin:8px auto}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:9;max-width:92vw;text-align:center}.toast.bad{background:var(--bad)}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}.login .card{width:min(420px,100%);padding:24px}.login h1{font-size:1.25rem;text-align:center;margin:8px 0 16px}
+</style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
+<script>
+(function(){'use strict';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.0';
+const $ = s => document.querySelector(s), root = $('#root');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
+const money = v => { v = r3(v); const s = v.toFixed(3); return s.endsWith('0') ? v.toFixed(2) : s; };
+const numv = el => { const v = Number(String(el.value || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')); return isFinite(v) ? v : NaN; };
+const norm = s => String(s ?? '').toLowerCase().replace(/[ً-ْـ\s]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const stamp = t => new Date(t).toLocaleString('en-GB', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+function toast(t, bad){ const el = $('#toast'); el.textContent = t; el.className = 'toast' + (bad ? ' bad' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, bad ? 4500 : 2400); }
+let S = store.get('m_session', null), H = null;
+async function rpc(fn, args){
+  let res; try { res = await fetch(URL0 + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:KEY, Authorization:'Bearer ' + KEY, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})}); }
+  catch (e) { throw {message: 'لا يوجد اتصال بالإنترنت'}; }
+  const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
+  if (!res.ok) { const msg = String((j && (j.message || j.hint)) || t || res.statusText); if (/SESSION_ENDED/.test(msg)) { out(true); throw {message: 'انتهت الجلسة', ended: true}; } throw {message: msg}; }
+  return j;
+}
+const T = (fn, extra) => rpc(fn, {p_token: S.token, ...(extra || {})});
+function shrink(file){ return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.72)); };
+  img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('تعذّر قراءة الصورة')); }; img.src = u; }); }
+// ---- sign in
+async function login(msg){
+  root.innerHTML = `<div class="login"><form class="card" id="lf" autocomplete="off"><div style="text-align:center"><img src="../icon-192.png" width="76" height="76" alt=""></div><h1>موظفو خيرات العز</h1>
+    <div class="fld"><label for="lb">الفرع</label><select id="lb"><option value="">جارٍ التحميل…</option></select></div>
+    <div class="fld"><label for="lu">اسم الدخول</label><input id="lu" autocapitalize="none" autocomplete="username" spellcheck="false" dir="ltr" style="text-align:left"></div>
+    <div class="fld"><label for="lp">كلمة المرور</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" style="text-align:left"></div>
+    <div class="err" id="le" ${msg ? '' : 'hidden'}>${esc(msg || '')}</div><button class="btn" id="lgo">دخول</button><p class="muted" style="text-align:center;font-size:.8rem;margin:10px 0 0">إصدار ${VERSION}</p></form></div>`;
+  const last = store.get('m_last', {}); if (last.u) $('#lu').value = last.u;
+  $('#lf').onsubmit = async e => { e.preventDefault(); const er = $('#le'); er.hidden = true; if (!$('#lb').value) { er.textContent = 'اختر الفرع'; er.hidden = false; return; } $('#lgo').disabled = true;
+    try { const r = await rpc('pos_login', {p_username: $('#lu').value, p_password: $('#lp').value, p_location: Number($('#lb').value)});
+      if (r.error) { er.textContent = r.error; er.hidden = false; $('#lp').value = ''; return; } S = r; store.set('m_session', S); store.set('m_last', {u: $('#lu').value.trim(), b: r.branch.id}); start(); }
+    catch (x) { er.textContent = x.message; er.hidden = false; } finally { if ($('#lgo')) $('#lgo').disabled = false; } };
+  try { const st = await rpc('pos_start'); const sel = $('#lb'); if (!sel) return; sel.innerHTML = '<option value="">اختر الفرع</option>' + (st.branches || []).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join(''); sel.value = st.ip_branch || last.b || ''; }
+  catch (x) { const er = $('#le'); if (er) { er.textContent = x.message; er.hidden = false; } }
+}
+function out(silent){ const t = S && S.token; S = null; H = null; store.del('m_session'); if (t && !silent) rpc('pos_logout', {p_token: t}).catch(() => {}); login(silent ? 'انتهت الجلسة — سجّل الدخول من جديد' : ''); }
+// ---- frame
+function page(title, body, back){
+  root.innerHTML = `<div class="top">${back ? '<button class="tb" id="bk" type="button">→ رجوع</button>' : '<img src="../icon-192.png" width="38" height="38" alt="" style="border-radius:8px;background:#fff">'}<b>${esc(title)}<small>${esc(H.branch.name)} · ${esc(H.user.name)}</small></b>${back ? '' : '<button class="tb" id="lo" type="button">خروج</button>'}</div><div class="wrap">${body}</div>`;
+  if (back) $('#bk').onclick = home; else $('#lo').onclick = () => out();
+  window.scrollTo(0, 0);
+}
+const gById = id => H.groups.find(g => g.id == id), kids = id => H.groups.filter(g => g.parent_id == id), roots = () => H.groups.filter(g => g.parent_id === null);
+const under = id => { const o = [Number(id)]; for (let i = 0; i < o.length; i++) kids(o[i]).forEach(k => o.push(k.id)); return o; };
+const pById = id => H.products.find(p => p.id == id), unit = p => p.unit === 'kg' ? 'كغم' : 'قطعة';
+// products laid out by the tree: main group, then company
+const tree = () => roots().map(r => ({name: r.name, parts: [{name: '', items: H.products.filter(p => p.group_id === r.id)}, ...kids(r.id).map(k => ({name: k.name, items: H.products.filter(p => under(k.id).includes(p.group_id))}))].filter(x => x.items.length)})).filter(r => r.parts.length);
+async function home(){
+  let inbox = 0; try { const t = await T('pos_transfers'); inbox = t.incoming.length; const l = await T('m_lists'); H.balance = l.balance; } catch (e) { if (e.ended) return; }
+  const tile = (id, ic, label, n) => `<button class="tile" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ic}</span>${label}</button>`;
+  page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية</small></span><span class="num">${money(H.balance)}</span></div>
+    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
+  root.querySelector('.tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
+}
+// ---- choosing a product: search or the tree
+function picker(onPick){
+  const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:8;overflow:auto';
+  ov.innerHTML = `<div class="top"><button class="tb" type="button" id="pkx">→ رجوع</button><b>اختر الصنف</b></div><div class="wrap"><div class="fld"><input id="pkq" placeholder="بحث باسم الصنف" autocomplete="off"></div><div class="chips" id="pkg"></div><div class="chips" id="pks" hidden></div><div class="card" id="pkl" style="padding:4px 12px"></div></div>`;
+  document.body.appendChild(ov); let g = null, s = null;
+  const draw = () => { const q = norm($('#pkq').value); let list = H.products;
+    if (q) list = list.filter(p => norm(p.name).includes(q)); else { const ids = s !== null ? under(s) : g !== null ? under(g) : null; if (ids) list = list.filter(p => ids.includes(p.group_id)); }
+    const chip = (id, on, label) => `<button type="button" class="chip" data-g="${id}" aria-pressed="${on}">${esc(label)}</button>`;
+    $('#pkg').innerHTML = chip('', g === null, 'الكل') + roots().map(x => chip(x.id, g === x.id, x.name)).join('');
+    const ks = g === null ? [] : kids(g); $('#pks').hidden = !ks.length; $('#pks').innerHTML = ks.length ? chip('', s === null, 'الكل') + ks.map(x => chip(x.id, s === x.id, x.name)).join('') : '';
+    $('#pkl').innerHTML = list.slice(0, 200).map(p => `<button type="button" class="pick" data-p="${p.id}"><b>${esc(p.name)}</b><span class="muted">${unit(p)}</span></button>`).join('') || '<p class="muted">لا أصناف.</p>'; };
+  ov.querySelector('#pkx').onclick = () => ov.remove(); $('#pkq').oninput = draw;
+  $('#pkg').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; g = b.dataset.g === '' ? null : Number(b.dataset.g); s = null; $('#pkq').value = ''; draw(); };
+  $('#pks').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; s = b.dataset.g === '' ? null : Number(b.dataset.g); draw(); };
+  $('#pkl').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; ov.remove(); onPick(pById(b.dataset.p)); };
+  draw();
+}
+const photoBox = id => `<label class="btn2" style="display:flex;align-items:center;justify-content:center"><input type="file" id="${id}" accept="image/*" capture="environment" hidden>📷 تصوير الفاتورة</label><img class="pv" id="${id}v" alt="" hidden>`;
+function bindPhoto(id, set){ $('#' + id).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const u = await shrink(f); set(u.split(',')[1]); const v = $('#' + id + 'v'); v.src = u; v.hidden = false; } catch (x) { toast(x.message, true); } }; }
+async function send(btn, fn, payload, ok){ const er = $('#fe'); er.hidden = true; btn.disabled = true;
+  try { const r = await T(fn, {p: payload}); ok(r); } catch (e) { if (!e.ended) { er.textContent = e.message; er.hidden = false; } btn.disabled = false; } }
+// ---- purchases
+function purchase(){
+  if (!H.suppliers.length) { page('مشتريات', '<div class="card">لا شركات مسجّلة بعد — تُضاف من لوحة الإدارة.</div>', true); return; }
+  const lines = []; let photo = null; const cid = uid();
+  page('مشتريات', `<div class="card"><div class="fld"><label for="sp">الشركة</label><select id="sp"><option value="">اختر الشركة</option>${H.suppliers.map(s => `<option value="${s.id}">${esc(s.name)} — ${s.pay === 'cash' ? 'نقدي' : 'ذمم'}</option>`).join('')}</select></div>
+      <div class="fld"><label for="inv">رقم فاتورة الشركة (اختياري)</label><input id="inv" autocomplete="off" dir="ltr" style="text-align:left"></div><p class="muted" id="payn" style="margin:0;font-size:.9rem"></p></div>
+    <div class="card"><div class="ln muted" style="font-size:.82rem;border:none;padding:0"><span>الصنف</span><span style="text-align:center">الكمية</span><span style="text-align:center">كلفة الوحدة</span><span></span></div><div id="ls"></div>
+      <button class="btn2" type="button" id="add" style="margin-top:10px">+ إضافة صنف</button><div class="sum"><span>إجمالي الفاتورة</span><span class="num" id="tot">0.00</span></div></div>
+    <div class="card">${photoBox('ph')}</div><div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">حفظ المشتريات</button>`, true);
+  const tot = () => r3(lines.reduce((a, l) => a + r3((l.qty || 0) * (l.cost || 0)), 0));
+  const draw = () => { $('#ls').innerHTML = lines.map((l, i) => `<div class="ln"><b>${esc(l.p.name)}<br><small class="muted">${unit(l.p)}</small></b><input inputmode="decimal" data-i="${i}" data-k="qty" value="${l.qty ?? ''}" placeholder="0"><input inputmode="decimal" data-i="${i}" data-k="cost" value="${l.cost ?? ''}" placeholder="0.00"><button type="button" class="x" data-rm="${i}">✕</button></div>`).join('') || '<p class="muted">لا أصناف بعد.</p>'; $('#tot').textContent = money(tot()); };
+  $('#ls').oninput = e => { const i = e.target.dataset.i; if (i === undefined) return; const v = numv(e.target); lines[i][e.target.dataset.k] = isNaN(v) ? null : v; $('#tot').textContent = money(tot()); };
+  $('#ls').onclick = e => { const i = e.target.dataset.rm; if (i !== undefined) { lines.splice(i, 1); draw(); } };
+  $('#add').onclick = () => picker(p => { lines.push({p, qty: null, cost: null}); draw(); const ins = $('#ls').querySelectorAll('[data-k=qty]'); ins[ins.length - 1].focus(); });
+  $('#sp').onchange = () => { const s = H.suppliers.find(x => x.id == $('#sp').value); $('#payn').textContent = !s ? '' : s.pay === 'cash' ? 'شركة نقدية: يُخصم المبلغ من النقد الذي بعهدتك.' : 'شركة ذمم: يُسجَّل على حساب الشركة ولا يُخصم من النقد.'; };
+  bindPhoto('ph', v => photo = v); draw();
+  $('#sv').onclick = e => { const er = $('#fe'); if (!$('#sp').value) { er.textContent = 'اختر الشركة'; er.hidden = false; return; } if (!lines.length || lines.some(l => !(l.qty > 0) || !(l.cost >= 0) || l.cost === null)) { er.textContent = 'اكتب كمية وكلفة كل صنف'; er.hidden = false; return; }
+    send(e.target, 'm_save_purchase', {client_id: cid, supplier_id: Number($('#sp').value), invoice_no: $('#inv').value, photo, lines: lines.map(l => ({product_id: l.p.id, qty: l.qty, cost: l.cost}))}, r => { toast(`حُفظت المشتريات · ${money(r.total)}`); home(); }); };
+}
+// ---- transfer to another branch
+function transfer(){
+  const lines = [], cid = uid();
+  page('تحويل لفرع', `<div class="card"><div class="fld"><label for="to">إلى فرع</label><select id="to"><option value="">اختر الفرع المستلم</option>${H.branches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div>
+      <div class="fld" style="margin:0"><label for="nt">ملاحظة (اختياري)</label><input id="nt" autocomplete="off"></div></div>
+    <div class="card"><div id="ls"></div><button class="btn2" type="button" id="add" style="margin-top:10px">+ إضافة صنف</button></div>
+    <p class="muted" style="font-size:.9rem">يصل التحويل إلى الفرع المستلم كإشعار؛ يتحرّك المخزون عندما يقبله.</p><div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">إرسال التحويل</button>`, true);
+  const draw = () => { $('#ls').innerHTML = lines.map((l, i) => `<div class="ln two"><b>${esc(l.p.name)}<br><small class="muted">${unit(l.p)}</small></b><input inputmode="decimal" data-i="${i}" value="${l.qty ?? ''}" placeholder="الكمية"><button type="button" class="x" data-rm="${i}">✕</button></div>`).join('') || '<p class="muted">لا أصناف بعد.</p>'; };
+  $('#ls').oninput = e => { const i = e.target.dataset.i; if (i !== undefined) { const v = numv(e.target); lines[i].qty = isNaN(v) ? null : v; } };
+  $('#ls').onclick = e => { const i = e.target.dataset.rm; if (i !== undefined) { lines.splice(i, 1); draw(); } };
+  $('#add').onclick = () => picker(p => { lines.push({p, qty: null}); draw(); const ins = $('#ls').querySelectorAll('input'); ins[ins.length - 1].focus(); }); draw();
+  $('#sv').onclick = e => { const er = $('#fe'); if (!$('#to').value) { er.textContent = 'اختر الفرع المستلم'; er.hidden = false; return; } if (!lines.length || lines.some(l => !(l.qty > 0))) { er.textContent = 'اكتب كمية كل صنف'; er.hidden = false; return; }
+    send(e.target, 'm_save_transfer', {client_id: cid, to_location: Number($('#to').value), note: $('#nt').value, lines: lines.map(l => ({product_id: l.p.id, qty: l.qty}))}, () => { toast('أُرسل التحويل — بانتظار قبول الفرع'); home(); }); };
+}
+const trCard = (t, act) => `<div class="card"><div class="row" style="border:none;padding-top:0"><b>${esc(t.from)} ← ${esc(t.to)}</b><span class="pill ${t.status === 'accepted' ? 'g' : t.status === 'rejected' ? 'b' : 'w'}">${t.status === 'accepted' ? 'مقبول' : t.status === 'rejected' ? 'مرفوض' : 'بانتظار القبول'}</span></div>
+  <div class="muted" style="font-size:.86rem">${esc(t.by)} · <span class="num">${stamp(t.at)}</span>${t.note ? ' · ' + esc(t.note) : ''}</div>${(t.lines || []).map(l => `<div class="row"><span>${esc(l.name)}</span><b class="num">${r3(l.qty)} ${l.unit === 'kg' ? 'كغم' : ''}</b></div>`).join('')}
+  ${act ? `<div class="two" style="margin-top:10px"><button class="btn2" type="button" data-no="${t.id}" style="color:var(--bad)">رفض</button><button class="btn" type="button" data-ok="${t.id}">استلمتُ — قبول</button></div>` : ''}</div>`;
+async function inbox(){
+  page('تحويلات واردة', '<p class="muted">جارٍ التحميل…</p>', true);
+  const draw = t => { $('.wrap').innerHTML = (t.incoming.length ? t.incoming.map(x => trCard(x, true)).join('') : '<div class="card muted">لا تحويلات بانتظار القبول.</div>') + (t.recent.length ? '<div class="gh">آخر التحويلات</div>' + t.recent.map(x => trCard(x)).join('') : ''); };
+  try { draw(await T('pos_transfers')); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').onclick = async e => { const b = e.target.closest('[data-ok],[data-no]'); if (!b) return; b.disabled = true;
+    try { draw(await T('pos_decide_transfer', {p_id: Number(b.dataset.ok || b.dataset.no), p_ok: !!b.dataset.ok})); toast(b.dataset.ok ? 'قُبل التحويل ودخل المخزون' : 'رُفض التحويل'); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
+}
+// ---- expense
+function expense(){
+  let photo = null; const cid = uid();
+  page('مصروف', `<div class="card"><div class="fld"><label for="ty">نوع المصروف</label><select id="ty"><option value="">اختر النوع</option>${H.expense_types.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
+      <div class="fld"><label for="am">المبلغ (دينار)</label><input id="am" inputmode="decimal" autocomplete="off" dir="ltr" style="text-align:center;font-size:1.4rem"></div>
+      <div class="fld" style="margin:0"><label for="nt">البيان</label><input id="nt" autocomplete="off"></div></div><div class="card">${photoBox('ph')}</div>
+    <p class="muted" style="font-size:.9rem">يُخصم المصروف من النقد الذي بعهدتك.</p><div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">حفظ المصروف</button>`, true);
+  bindPhoto('ph', v => photo = v);
+  $('#sv').onclick = e => { const er = $('#fe'), a = numv($('#am')); if (!$('#ty').value) { er.textContent = 'اختر نوع المصروف'; er.hidden = false; return; } if (!(a > 0)) { er.textContent = 'اكتب المبلغ'; er.hidden = false; return; }
+    send(e.target, 'm_save_expense', {client_id: cid, type_id: Number($('#ty').value), amount: a, note: $('#nt').value, photo}, () => { toast('حُفظ المصروف'); home(); }); };
+}
+// ---- count, laid out by the tree; only what is typed is counted
+async function count(){
+  let book = null; if (H.can_stock) { try { book = await T('m_stock'); } catch (e) { if (e.ended) return; } }
+  const cid = uid();
+  page('جرد', `<div class="fld"><input id="cq" placeholder="بحث باسم الصنف" autocomplete="off"></div><p class="muted" style="font-size:.9rem">اكتب الكمية الموجودة فعلاً لكل صنف تعدّه؛ ما تتركه فارغاً لا يتغيّر. بعد الحفظ يصبح رصيد الصنف ما كتبته.</p><div id="ct"></div>
+    <div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">حفظ الجرد</button>`, true);
+  const val = {};
+  const draw = () => { const q = norm($('#cq').value);
+    $('#ct').innerHTML = tree().map(r => { const parts = r.parts.map(pt => { const its = pt.items.filter(p => !q || norm(p.name).includes(q)); return its.length ? `${pt.name ? `<div class="muted" style="font-weight:600;margin-top:8px">${esc(pt.name)}</div>` : ''}${its.map(p => `<div class="ln two"><b>${esc(p.name)}<br><small class="muted">${unit(p)}${book ? ' · الدفتر ' + r3(book[p.id] || 0) : ''}</small></b><input inputmode="decimal" data-p="${p.id}" value="${val[p.id] ?? ''}" placeholder="—"><span></span></div>`).join('')}` : ''; }).join('');
+      return parts ? `<div class="gh">${esc(r.name)}</div><div class="card" style="padding:4px 12px">${parts}</div>` : ''; }).join('') || '<div class="card muted">لا أصناف.</div>'; };
+  $('#cq').oninput = draw; $('#ct').oninput = e => { const p = e.target.dataset.p; if (p) { if (e.target.value.trim() === '') delete val[p]; else val[p] = e.target.value; } }; draw();
+  $('#sv').onclick = e => { const er = $('#fe'), lines = Object.entries(val).map(([p, v]) => ({product_id: Number(p), counted: numv({value: v})}));
+    if (!lines.length) { er.textContent = 'اكتب كمية صنف واحد على الأقل'; er.hidden = false; return; } if (lines.some(l => !(l.counted >= 0))) { er.textContent = 'كمية غير صحيحة'; er.hidden = false; return; }
+    send(e.target, 'm_save_count', {client_id: cid, lines}, r => { toast(`حُفظ جرد ${r.n} صنف`); home(); }); };
+}
+async function stock(){
+  page('المخزون', '<p class="muted">جارٍ التحميل…</p>', true); let k; try { k = await T('m_stock'); } catch (e) { if (!e.ended) $('.wrap').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  $('.wrap').innerHTML = tree().map(r => { const parts = r.parts.map(pt => { const its = pt.items.filter(p => k[p.id]); return its.length ? `${pt.name ? `<div class="muted" style="font-weight:600;margin-top:8px">${esc(pt.name)}</div>` : ''}${its.map(p => `<div class="row"><span>${esc(p.name)}</span><b class="num" style="${k[p.id] < 0 ? 'color:var(--bad)' : ''}">${r3(k[p.id])} ${p.unit === 'kg' ? 'كغم' : ''}</b></div>`).join('')}` : ''; }).join('');
+    return parts ? `<div class="gh">${esc(r.name)}</div><div class="card" style="padding:6px 12px">${parts}</div>` : ''; }).join('') || '<div class="card muted">لا مخزون مسجّل في هذا الفرع بعد.</div>';
+}
+async function lists(){
+  page('السجل', '<p class="muted">جارٍ التحميل…</p>', true); let l, t; try { l = await T('m_lists'); t = await T('pos_transfers'); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').innerHTML = `<div class="gh">المشتريات</div>${l.purchases.map(p => `<div class="card"><div class="row" style="border:none;padding-top:0"><b>${esc(p.supplier)}</b><b class="num">${money(p.total)}</b></div><div class="muted" style="font-size:.86rem">${p.pay === 'cash' ? 'نقدي' : 'ذمم'} · ${esc(p.by)} · <span class="num">${stamp(p.at)}</span>${p.invoice_no ? ' · فاتورة ' + esc(p.invoice_no) : ''}</div>${(p.lines || []).map(x => `<div class="row"><span>${esc(x.name)}</span><span class="num">${r3(x.qty)} × ${money(x.cost)}</span></div>`).join('')}</div>`).join('') || '<div class="card muted">لا مشتريات.</div>'}
+    <div class="gh">المصاريف</div><div class="card">${l.expenses.map(x => `<div class="row"><span>${esc(x.type)}${x.note ? ' — ' + esc(x.note) : ''}<br><small class="muted">${esc(x.by)} · <span class="num">${stamp(x.at)}</span></small></span><b class="num">${money(x.amount)}</b></div>`).join('') || '<span class="muted">لا مصاريف.</span>'}</div>
+    <div class="gh">التحويلات</div>${[...t.incoming, ...t.recent].map(x => trCard(x)).join('') || '<div class="card muted">لا تحويلات.</div>'}`;
+}
+const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists};
+async function start(){
+  if (!S) { login(); return; }
+  root.innerHTML = '<div class="login"><div class="card" style="text-align:center">جارٍ التحميل…</div></div>';
+  try { H = await T('m_home'); } catch (e) { if (!e.ended) login(e.message); return; }
+  home();
+}
+start();
+})();
+</script></body></html>
