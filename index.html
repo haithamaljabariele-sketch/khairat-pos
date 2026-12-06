@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
 <style>
 :root{--bg:#f3f6f5;--surface:#fff;--sunk:#eaf0ee;--line:#d9e2de;--ink:#14201c;--muted:#5f6e69;--accent:#1d6b58;--accent-d:#155244;--accent-soft:#e0efe9;
   --good:#2f7d4f;--bad:#b4372f;--bad-soft:#f9e6e4;--warn:#a86a12;--warn-soft:#f8eedb;--card:#2b5fa8;--card-soft:#e4edf9;--r:14px;
@@ -39,6 +40,20 @@ input,select{font:inherit}
 .big-btn[disabled]{opacity:.6;cursor:wait}
 .err{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:9px 12px;font-size:.92rem}
 .hint{font-size:.82rem;color:var(--muted);text-align:center}
+.qrbox{display:flex;align-items:center;gap:14px;border-top:1px dashed var(--line);padding-top:14px;margin-top:2px}
+.qrbox svg{width:104px;height:104px;flex:none;border:1px solid var(--line);border-radius:10px;background:#fff}
+.qrbox b{display:block;font-size:.98rem}
+.qrbox span{font-size:.84rem;color:var(--muted);line-height:1.6}
+.link-btn{background:none;border:none;color:var(--muted);font-size:.92rem;text-decoration:underline;min-height:44px}
+.info{background:var(--sunk);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.98rem}
+.info span{color:var(--muted)}
+.settle{width:100%;border-collapse:collapse;font-size:1.02rem}
+.settle td{padding:9px 4px;border-bottom:1px solid var(--line)}
+.settle td:last-child{text-align:left;font-weight:700}
+.settle tr.big td{font-size:1.3rem;border-bottom:none;padding-top:12px}
+kbd{font:inherit;font-size:.68rem;font-weight:600;opacity:.75;border:1px solid currentColor;border-radius:5px;padding:0 4px;margin-inline-start:6px;vertical-align:middle}
+kbd:empty{display:none}
+.tbtn.close{background:rgba(255,255,255,.92);color:var(--accent-d);border-color:#fff;font-weight:700}
 
 /* the till: the invoice takes the screen; barcode, quantity and a number pad sit beside it (touch screen) */
 .app{height:100%;display:flex;flex-direction:column}
@@ -185,7 +200,7 @@ table.hist th{color:var(--muted);font-size:.8rem;font-weight:600}
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '1.3',
+  VERSION: '1.4',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -223,6 +238,11 @@ let CAT = store.get('pos_catalog', null);    // {groups, products}
 let cart = [];                                // [{p, qty, barcode}]
 let ui = { root: null, sub: null, q: '', hi: 0 };
 let queue = store.get('pos_queue', []);       // sales waiting for the internet
+let SHIFT = S && S.shift || null;             // the opening of the point of sale: {id, day, …}
+const KEY_DEFAULT = {cash: 'F2', card: 'F3', find: 'F4', qty: 'F6', receipts: 'F7', hold: 'F8', held: 'F9', del: 'F10', cancel: '', close: ''};
+let KEYS = {...KEY_DEFAULT, ...store.get('pos_keys', {})};   // set from the dashboard
+const dmy = d => String(d || '').split('-').reverse().join('/');
+const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const byCode = c => CAT && CAT.products.find(p => (p.barcodes || []).includes(c));
 const gById = id => CAT.groups.find(g => g.id == id);
 const roots = () => CAT.groups.filter(g => g.parent_id === null);
@@ -248,7 +268,9 @@ async function showLogin(msg){
     <div class="fld"><label for="lp">كلمة المرور</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" style="text-align:left"></div>
     <div class="err" id="le" ${msg ? '' : 'hidden'}>${esc(msg || '')}</div>
     <button class="big-btn" id="lgo" type="submit">دخول</button>
-    <div class="hint" id="lh">إصدار ${Config.VERSION}</div></form></div>`;
+    <div class="hint" id="lh">إصدار ${Config.VERSION}</div>
+    <div class="qrbox" id="qrbox" hidden><div id="qr"></div><div><b>موقع الهاتف</b><span>امسح الرمز بكاميرا الهاتف لفتح موقع الموظفين: الحضور والانصراف، المشتريات والمصاريف، والصندوق.</span></div></div></form></div>`;
+  drawQr();
   const last = store.get('pos_last', {});
   if (last.username) $('#lu').value = last.username;
   $('#lf').onsubmit = async e => {
@@ -272,8 +294,14 @@ async function showLogin(msg){
     else if (last.branch) sel.value = last.branch;
   } catch (x) { const er = $('#le'); if (er) { er.textContent = x.message || 'تعذّر الاتصال'; er.hidden = false; } }
 }
+// the QR on the sign-in screen opens the staff phone site
+function drawQr(n){
+  const box = $('#qrbox'); if (!box) return;
+  if (typeof qrcode !== 'function') { if ((n || 0) < 20) setTimeout(() => drawQr((n || 0) + 1), 300); return; }
+  try { const q = qrcode(0, 'M'); q.addData(new URL('m/', location.href.split(/[?#]/)[0]).href); q.make(); $('#qr').innerHTML = q.createSvgTag({cellSize: 3, margin: 2, scalable: true}); box.hidden = false; } catch (e) {}
+}
 function signOut(silent){
-  const t = S && S.token; S = null; store.del('pos_session'); cart = [];
+  const t = S && S.token; S = null; SHIFT = null; store.del('pos_session'); cart = [];
   if (t && !silent) rpc('pos_logout', {p_token: t}).catch(() => {});
   $('#dlg').innerHTML = ''; showLogin(silent ? 'انتهت الجلسة — سجّل الدخول من جديد' : '');
 }
@@ -283,15 +311,68 @@ async function loadCatalog(quiet){
   try {
     const c = await rpc('pos_catalog', {p_token: S.token});
     CAT = {groups: c.groups, products: c.products}; store.set('pos_catalog', CAT);
-    S.user = c.user; S.branch = c.branch; store.set('pos_session', S);
+    S.user = c.user; S.branch = c.branch; SHIFT = c.shift || null; S.shift = SHIFT; store.set('pos_session', S);
+    if (c.keys) { KEYS = {...KEY_DEFAULT, ...c.keys}; store.set('pos_keys', KEYS); }
     // prices may have changed: lines keep pointing at the current product
     cart = cart.map(l => ({...l, p: CAT.products.find(p => p.id === l.p.id)})).filter(l => l.p);
     if (ui.root && !gById(ui.root)) { ui.root = null; ui.sub = null; }
-    if ($('.app')) { if (sel !== null && !cart[sel]) sel = null; renderCart(); $('#who').innerHTML = who(); if ($('#tiles')) { renderChips(); renderTiles(); } }
+    if ($('.app')) { if (!SHIFT) { showOpen(); return; } if (sel !== null && !cart[sel]) sel = null; renderCart(); $('#who').innerHTML = who(); applyKeys(); if ($('#tiles')) { renderChips(); renderTiles(); } }
     if (!quiet) toast('حُدّثت الأصناف والأسعار');
   } catch (e) { if (!e.ended && !quiet) toast(e.message, true); if (!CAT && !e.ended) throw e; }
 }
-const who = () => `<b>${esc(S.branch.name)}</b><span>${esc(S.user.name)}</span>`;
+const who = () => `<b>${esc(S.branch.name)}${SHIFT ? ` · <span class="num" style="font-weight:500">${dmy(SHIFT.day)}</span>` : ''}</b><span>${esc(S.user.name)}</span>`;
+// the point of sale is opened for a business date before selling
+function showOpen(msg){
+  const t = todayIso();
+  $('#dlg').innerHTML = '';
+  $('#root').innerHTML = `<div class="login"><form class="login-card" id="of" autocomplete="off">
+    <div class="brand"><img src="icon-192.png" width="72" height="72" alt=""><h1>فتح نقطة البيع</h1></div>
+    <div class="info"><span>الفرع</span><b>${esc(S.branch.name)}</b><span>الموظف</span><b>${esc(S.user.name)}</b></div>
+    <div class="fld"><label for="od">تاريخ المبيعات</label><input type="date" id="od" value="${t}" max="${t}" style="text-align:center"></div>
+    <div class="hint" style="text-align:right">كل فواتير هذا الفتح تُسجَّل بهذا التاريخ حتى إغلاق نقطة البيع.</div>
+    <div class="err" id="oe" ${msg ? '' : 'hidden'}>${esc(msg || '')}</div>
+    <button class="big-btn" id="ogo" type="submit">فتح نقطة البيع</button>
+    <button class="link-btn" type="button" id="oout">خروج بدون فتح</button></form></div>`;
+  $('#oout').onclick = () => signOut();
+  $('#of').onsubmit = async e => { e.preventDefault(); const b = $('#ogo'), er = $('#oe'); er.hidden = true; b.disabled = true;
+    try { SHIFT = await rpc('pos_open', {p_token: S.token, p_day: $('#od').value || t}); S.shift = SHIFT; store.set('pos_session', S); shell(); }
+    catch (x) { if (!x.ended) { er.textContent = x.message || 'تعذّر الفتح'; er.hidden = false; } }
+    finally { if (b) b.disabled = false; } };
+  $('#ogo').focus();
+}
+// closing prints the settlement of this opening and signs out
+async function closePos(){
+  if ($('#dlg').innerHTML) return;
+  if (cart.length) { toast('أنهِ الفاتورة الحالية أو ألغِها أولاً', true); return; }
+  if (held.length) { toast(`يوجد ${held.length} فاتورة معلّقة — أنهِها أو احذفها أولاً`, true); return; }
+  await flush();
+  if (queue.length) { toast(`${queue.length} فاتورة لم تُرسل بعد — انتظر عودة الإنترنت قبل الإغلاق`, true); return; }
+  let st; try { st = await rpc('pos_settlement', {p_token: S.token}); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  const rows = x => `<tr><td>عدد الفواتير</td><td class="num">${x.n}</td></tr><tr><td>نقدي <span class="muted">(${x.n_cash})</span></td><td class="num">${money(x.cash)}</td></tr><tr><td>فيزا <span class="muted">(${x.n_card})</span></td><td class="num">${money(x.card)}</td></tr><tr class="big"><td>إجمالي المبيعات</td><td class="num">${money(x.total)}</td></tr>`;
+  dialog(`<h2>إغلاق نقطة البيع</h2><div class="info"><span>الفرع</span><b>${esc(st.branch)}</b><span>الموظف</span><b>${esc(st.cashier)}</b><span>تاريخ المبيعات</span><b class="num">${dmy(st.day)}</b></div>
+    <table class="settle">${rows(st)}</table><div class="err" id="ce" hidden></div>
+    <button type="button" class="btn1" id="cPrint">طباعة تسوية المبيعات وإغلاق</button>
+    <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button></div>`);
+  const go = async print => { const er = $('#ce'); ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = true);
+    try { const fin = await rpc('pos_close', {p_token: S.token}); if (print) printSettlement(fin); setTimeout(() => signOut(), print ? 400 : 0); }
+    catch (e) { if (e.ended) return; er.textContent = e.message; er.hidden = false; ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = false); } };
+  $('#dNo').onclick = closeDlg; $('#cPrint').onclick = () => go(true); $('#cOnly').onclick = () => go(false); $('#cPrint').focus();
+}
+function printSettlement(x){
+  const tm = t => t ? new Date(t).toLocaleString('en-GB', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
+  $('#receipt').innerHTML = `<div class="c"><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(x.branch)}</div><h3 style="margin-top:6px">تسوية مبيعات نقطة البيع</h3></div><hr>
+    <table><tr><td>تاريخ المبيعات</td><td class="l">${dmy(x.day)}</td></tr><tr><td>الموظف</td><td class="l" style="direction:rtl">${esc(x.cashier)}</td></tr>
+    <tr><td>الفتح</td><td class="l">${tm(x.opened_at)}</td></tr><tr><td>الإغلاق</td><td class="l">${tm(x.closed_at)}</td></tr>
+    ${x.first ? `<tr><td>من فاتورة</td><td class="l">${esc(x.first)}</td></tr><tr><td>إلى فاتورة</td><td class="l">${esc(x.last)}</td></tr>` : ''}</table><hr>
+    <table><tr><td>عدد الفواتير</td><td class="l">${x.n}</td></tr><tr><td>نقدي (${x.n_cash})</td><td class="l">${money(x.cash)}</td></tr><tr><td>فيزا (${x.n_card})</td><td class="l">${money(x.card)}</td></tr>
+    ${Number(x.tax) ? `<tr><td>منها ضريبة المبيعات</td><td class="l">${money(x.tax)}</td></tr>` : ''}<tr class="tot"><td>إجمالي المبيعات</td><td class="l">${money(x.total)} JD</td></tr></table><hr>
+    <table><tr><td>النقد المسلَّم</td><td class="l">____________</td></tr><tr><td>توقيع الموظف</td><td class="l">____________</td></tr><tr><td>توقيع المستلم</td><td class="l">____________</td></tr></table>`;
+  try { window.print(); } catch (e) {}
+}
+// the keyboard keys chosen in the dashboard, shown on their buttons
+const ACTIONS = { cash: () => pay('cash'), card: () => pay('card'), find: () => openSearch(''), qty: () => { const q = $('#qty'); q.focus(); q.select(); }, receipts: () => history(),
+  hold: () => hold(), held: () => heldList(), del: () => $('#bDel').click(), cancel: () => $('#pClear').click(), close: () => closePos() };
+function applyKeys(){ document.querySelectorAll('kbd[data-key]').forEach(k => { k.textContent = KEYS[k.dataset.key] || ''; }); }
 let sel = null;            // the line whose quantity is being typed
 let active = 'scan';       // the field the number pad types into: 'scan' or 'qty'
 let fresh = true;          // the next digit replaces what the quantity field shows
@@ -299,7 +380,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bShift">الصندوق</button><button class="tbtn" type="button" id="bHist">الفواتير</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">تحديث</button><button class="tbtn" type="button" id="bOut">خروج</button></header>
+      <button class="tbtn" type="button" id="bHist">الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">تحديث</button><button class="tbtn close" type="button" id="bOut">إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -309,13 +390,13 @@ function shell(){
       <section class="pane side" aria-label="الإدخال">
         <div class="entry">
           <label for="scan">الباركود</label><input id="scan" inputmode="none" autocomplete="off" spellcheck="false" placeholder="امسح الباركود">
-          <label for="qty">الكمية</label><input id="qty" inputmode="none" autocomplete="off" value="1">
+          <label for="qty">الكمية<kbd data-key="qty"></kbd></label><input id="qty" inputmode="none" autocomplete="off" value="1">
           <div class="qhint" id="qhint"></div>
         </div>
         <div class="pad" id="pad">${['7','8','9','⌫','4','5','6','C','1','2','3','ent','.','0','00'].map(k => k === 'ent' ? '<button type="button" class="ent" data-k="ent">إدخال</button>' : `<button type="button" class="${/[⌫C]/.test(k) ? 'fnk' : ''}" data-k="${k}">${k === 'C' ? 'مسح' : k}</button>`).join('')}</div>
-        <div class="fn"><button type="button" class="find" id="bFind">🔍 بحث عن صنف</button><button type="button" id="bDel">حذف السطر</button><button type="button" class="danger" id="pClear">إلغاء الفاتورة</button>
-          <button type="button" id="bHold">⏸ تعليق الفاتورة</button><button type="button" id="bHeld">المعلّقة</button><button type="button" id="bReturn">↩ مرتجع</button></div>
-        <div class="pay"><button type="button" class="cash" id="pCash">نقدي</button><button type="button" class="card" id="pCard">فيزا</button></div>
+        <div class="fn"><button type="button" class="find" id="bFind">🔍 بحث عن صنف<kbd data-key="find"></kbd></button><button type="button" id="bDel">حذف السطر<kbd data-key="del"></kbd></button><button type="button" class="danger" id="pClear">إلغاء الفاتورة<kbd data-key="cancel"></kbd></button>
+          <button type="button" id="bHold">⏸ تعليق<kbd data-key="hold"></kbd></button><button type="button" id="bHeld"><span id="heldTxt">المعلّقة</span><kbd data-key="held"></kbd></button><button type="button" id="bReturn">↩ مرتجع</button></div>
+        <div class="pay"><button type="button" class="cash" id="pCash">نقدي<kbd data-key="cash"></kbd></button><button type="button" class="card" id="pCard">فيزا<kbd data-key="card"></kbd></button></div>
       </section>
     </div></div>`;
   const sc = $('#scan'), qt = $('#qty');
@@ -340,13 +421,12 @@ function shell(){
   $('#bDel').onclick = () => { if (!cart.length) return; cart.splice(sel !== null ? sel : cart.length - 1, 1); deselect(); renderCart(); sc.focus(); };
   $('#pCash').onclick = () => pay('cash'); $('#pCard').onclick = () => pay('card');
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
-  $('#bOut').onclick = () => { if (cart.length) { toast('أنهِ الفاتورة الحالية أو ألغِها أولاً', true); return; } confirmBox('تسجيل الخروج؟', 'خروج', () => signOut()); };
+  $('#bOut').onclick = closePos;
   $('#bRef').onclick = () => loadCatalog();
   $('#bHist').onclick = () => history();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
   $('#bReturn').onclick = () => soon('مرتجع فاتورة', ['اختيار الفاتورة برقمها أو بمسح الباركود المطبوع عليها', 'تحديد الأصناف والكميات المرتجعة (لا تزيد عن المباع)', 'إرجاع المبلغ نقداً أو على الفيزا وطباعة إشعار المرتجع', 'يُرسل المرتجع إلى نظام الفوترة مرتبطاً بالفاتورة الأصلية']);
-  $('#bShift').onclick = () => soon('الصندوق', ['فتح الصندوق برصيد البداية أول الدوام', 'إغلاق الصندوق: عدّ النقد ومقارنته بمبيعات النقد', 'مطابقة مجموع الفيزا مع كشف الجهاز', 'توقيع الموظف وطباعة تقرير الإغلاق']);
-  sel = null; renderHeld(); renderCart(); tick(); renderQueue(); sc.focus();
+  sel = null; renderHeld(); applyKeys(); renderCart(); tick(); renderQueue(); sc.focus();
 }
 function setActive(a){ active = a; $('#scan').classList.toggle('on', a === 'scan'); $('#qty').classList.toggle('on', a === 'qty'); }
 function hint(){ const h = $('#qhint'); if (h) h.textContent = sel !== null && cart[sel] ? `كمية «${cart[sel].p.name}» — اكتبها ثم إدخال` : 'للصنف التالي'; }
@@ -476,7 +556,7 @@ let saving = false;
 async function finish(pm){
   if (saving) return; saving = true;
   const yes = $('#dYes'); if (yes) { yes.disabled = true; yes.textContent = 'جارٍ الحفظ…'; }
-  const payload = {client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), ...pm,
+  const payload = {client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), shift_id: SHIFT.id, ...pm,
     lines: cart.map(l => ({product_id: l.p.id, qty: l.qty, barcode: l.barcode || undefined, total: l.fixed ?? undefined}))};
   // what is printed if the internet is down: the same lines at the prices on the screen
   const t = total(), local = {number: null, at: new Date().toISOString(), total: t, tax_total: taxOf(), branch: S.branch.name, cashier: S.user.name,
@@ -516,7 +596,7 @@ function soon(title, points){
 }
 // invoices put aside (a customer who went to fetch something): kept on this device until brought back
 let held = store.get('pos_held', []);
-function renderHeld(){ const b = $('#bHeld'); if (!b) return; b.textContent = held.length ? `المعلّقة (${held.length})` : 'المعلّقة'; b.classList.toggle('has', held.length > 0); }
+function renderHeld(){ const b = $('#bHeld'); if (!b) return; $('#heldTxt').textContent = held.length ? `المعلّقة (${held.length})` : 'المعلّقة'; b.classList.toggle('has', held.length > 0); }
 function hold(){
   if (!cart.length) { toast('لا فاتورة لتعليقها', true); return; }
   held.push({at: new Date().toISOString(), total: total(), n: cart.length, first: cart[0].p.name, lines: cart.map(l => ({id: l.p.id, qty: l.qty, barcode: l.barcode || null, fixed: l.fixed ?? null}))});
@@ -580,8 +660,8 @@ window.addEventListener('online', flush);
 document.addEventListener('keydown', e => {
   if (!$('.app')) return;
   const open = !!$('#dlg').innerHTML;
-  if (!open && e.key === 'F2') { e.preventDefault(); pay('cash'); return; }
-  if (!open && e.key === 'F3') { e.preventDefault(); pay('card'); return; }
+  const act = !e.ctrlKey && !e.altKey && !e.metaKey && e.key.length > 1 && e.key !== 'Enter' ? Object.keys(KEYS).find(a => KEYS[a] && KEYS[a] === e.key) : null;
+  if (act) { e.preventDefault(); if (!open) ACTIONS[act](); return; }
   // the scanner types wherever the cursor is: send it to the scan field
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
   if (!open && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Enter')) $('#scan').focus();
@@ -589,9 +669,10 @@ document.addEventListener('keydown', e => {
 
 async function start(){
   if (!S) { showLogin(); return; }
-  try { if (!CAT) { $('#root').innerHTML = '<div class="login"><div class="login-card" style="text-align:center">جارٍ تحميل الأصناف…</div></div>'; await loadCatalog(true); } else loadCatalog(true); }
-  catch (e) { showLogin(e.message); return; }
+  $('#root').innerHTML = '<div class="login"><div class="login-card" style="text-align:center">جارٍ التحميل…</div></div>';
+  try { await loadCatalog(true); } catch (e) { showLogin(e.message); return; }      // without internet it carries on with what this device has
   if (!S) return;
+  if (!SHIFT) { showOpen(); return; }
   const saved = store.get('pos_cart', []); cart = saved.map(x => ({p: CAT.products.find(p => p.id === x.id), qty: x.qty, barcode: x.barcode, fixed: x.fixed ?? null})).filter(l => l.p);
   shell(); flush();
 }
