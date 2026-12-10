@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1d6b58">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b2f5e">
 <title>موظفو خيرات العز</title><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap">
 <style>
-:root{--bg:#f3f6f5;--surface:#fff;--sunk:#eaf0ee;--line:#d9e2de;--ink:#14201c;--muted:#5f6e69;--accent:#1d6b58;--accent-d:#155244;--accent-soft:#e0efe9;--good:#2f7d4f;--bad:#b4372f;--bad-soft:#f9e6e4;--warn:#a86a12;--warn-soft:#f8eedb}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+:root{--bg:#e6eaf1;--surface:#fff;--sunk:#f0f3f8;--line:#d0d7e4;--ink:#131a2b;--muted:#59647b;--accent:#1b2f5e;--accent-d:#132349;--accent-soft:#e4eaf6;--good:#1f8f48;--bad:#b3322b;--bad-soft:#fbe7e5;--warn:#855600;--warn-soft:#fdf0cc;--sun:#f7d417}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--sun)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Readex Pro",system-ui,Tahoma,sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit}button{cursor:pointer}.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}.muted{color:var(--muted)}[hidden]{display:none!important}
 .top{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .top b{flex:1;min-width:0;font-size:1.05rem}.top small{display:block;font-weight:400;opacity:.85;font-size:.8rem}
@@ -35,7 +36,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.num{font-varian
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.0';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.2';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -91,7 +92,40 @@ async function home(){
   page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية</small></span><span class="num">${money(H.balance)}</span></div>
     <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
   root.querySelector('.tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
+  attCard();
 }
+// ---- attendance: presence is proven at sign-in and again every two minutes while this page is open
+let ATT = null, attAt = 0, attTick = null, attPing = null;
+const hms = s => { s = Math.max(0, Math.floor(s)); return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(x => String(x).padStart(2, '0')).join(':'); };
+const where = () => new Promise(res => { if (!navigator.geolocation) return res({}); navigator.geolocation.getCurrentPosition(p => res({p_lat: p.coords.latitude, p_lng: p.coords.longitude}), () => res({}), {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000}); });
+const attSecs = () => Number(ATT.today_seconds) + (ATT.open ? (Date.now() - attAt) / 1000 : 0);
+function attDraw(){
+  const el = $('#att'); if (!el || !ATT || !ATT.enabled) return; const a = ATT.advances || {};
+  el.innerHTML = `<div class="row" style="border:none;padding:0 0 10px;align-items:center"><span><b>${ATT.open ? 'أنت في الدوام' : 'خارج الدوام'}</b><br><small class="muted">عملت اليوم</small></span><span class="num" id="attT" style="font-size:1.6rem;font-weight:700">${hms(attSecs())}</span></div>
+    <button class="${ATT.open ? 'btn2' : 'btn'}" type="button" id="attB">${ATT.open ? 'تسجيل انصراف' : 'تسجيل حضور'}</button>
+    ${ATT.kind === 'hourly' ? `<div class="row" style="margin-top:10px"><span class="muted">ساعات هذا الشهر</span><span class="num">${((Number(ATT.month_seconds) + (ATT.open ? (Date.now() - attAt) / 1000 : 0)) / 3600).toFixed(1)}</span></div>` : '<div style="height:10px"></div>'}
+    <div class="row"><span class="muted">السلف المأخوذة</span><span class="num">${money(a.taken)}</span></div>
+    <div class="row"><span class="muted">أقصى سلفة إضافية${a.days && a.days.length ? ' · أيام ' + a.days.join(' و') + ' من الشهر' : ''}</span><span class="num">${money(a.left)}</span></div>`;
+  $('#attB').onclick = attToggle;
+}
+function attSet(r){
+  if (r && r.ended) toast('سُجّل انصرافك. ' + r.ended, true);
+  ATT = r; attAt = Date.now(); clearInterval(attTick); clearInterval(attPing);
+  if (ATT && ATT.open) { attTick = setInterval(() => { const t = $('#attT'); if (t) t.textContent = hms(attSecs()); }, 1000); attPing = setInterval(attBeat, 120000); }
+}
+async function attToggle(){
+  const b = $('#attB'); b.disabled = true; b.textContent = ATT.open ? 'جارٍ التسجيل…' : 'جارٍ التحقق من موقعك…';
+  try { const r = ATT.open ? await T('m_att_out') : await T('m_att_in', await where()); if (r.error) toast(r.error, true); else attSet(r); } catch (e) { toast(e.message, true); }
+  attDraw();
+}
+async function attBeat(){ if (!S || !ATT || !ATT.open) return; try { attSet(await T('m_att_ping', await where())); attDraw(); } catch (e) {} }
+async function attCard(){
+  const w = root.querySelector('.wrap'); if (!w) return;
+  try { attSet(await T('m_att_status')); } catch (e) { return; }
+  if (!ATT || !ATT.enabled || !root.contains(w)) return;
+  const d = document.createElement('div'); d.className = 'card'; d.id = 'att'; w.prepend(d); attDraw(); if (ATT.open) attBeat();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') attBeat(); });
 // ---- choosing a product: search or the tree
 function picker(onPick){
   const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:8;overflow:auto';
