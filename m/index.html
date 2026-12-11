@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b2f5e">
-<title>موظفو خيرات العز</title><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png">
+<title>موظفو خيرات العز</title><link rel="manifest" href="manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="خيرات العز"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap">
 <style>
@@ -52,12 +52,16 @@ button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid v
   .wrap.kx-in{animation:kxIn var(--t2) var(--e) both}
   .toast:not([hidden]){animation:kxToast var(--t2) var(--e) both}
 }
+.bal small.pend{display:block;color:var(--warn);font-weight:600}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) 64px 92px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.dl:last-child{border-bottom:none}.dl input{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:9px;padding:0 8px;text-align:center;direction:ltr;background:var(--bg);font-size:1.05rem}.dl input.df{border-color:var(--warn);background:var(--warn-soft)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.three .btn2{font-size:.92rem;padding:0 6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.seg .chip{min-height:48px;border-radius:12px}
 @keyframes kxIn{from{opacity:0;transform:translateY(8px)}}
 @keyframes kxToast{from{opacity:0;transform:translate(-50%,10px)}}
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.3';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.4';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -107,15 +111,15 @@ const under = id => { const o = [Number(id)]; for (let i = 0; i < o.length; i++)
 const pById = id => H.products.find(p => p.id == id), unit = p => p.unit === 'kg' ? 'كغم' : 'قطعة';
 // products laid out by the tree: main group, then company
 const tree = () => roots().map(r => ({name: r.name, parts: [{name: '', items: H.products.filter(p => p.group_id === r.id)}, ...kids(r.id).map(k => ({name: k.name, items: H.products.filter(p => under(k.id).includes(p.group_id))}))].filter(x => x.items.length)})).filter(r => r.parts.length);
-const IC = {purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
+const IC = {purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', cash:'<path d="M3 10l9-6 9 6M5 10v8M19 10v8M3 20h18M9 13v4M15 13v4"/>', diffs:'<path d="M12 4v16M5 8l-2 6h6zM19 8l-2 6h6zM5 8h14M8 20h8"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
 const ico = (k, sm) => `<svg class="ico${sm ? ' sm' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-let W = null;
+let W = null, TD = null;
 async function home(){
-  let inbox = 0; try { const t = await T('pos_transfers'); inbox = t.incoming.length; const l = await T('m_lists'); H.balance = l.balance; } catch (e) { if (e.ended) return; }
-  try { W = await T('m_waste'); } catch (e) { if (e.ended) return; W = null; }
+  let inbox = 0;
+  try { TD = await T('m_todo'); H.balance = TD.balance; inbox = Number(TD.transfers_in); } catch (e) { if (e.ended) return; TD = null; }
   const tile = (id, ic, label, n) => `<button class="tile${n ? ' need' : ''}" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ico(id)}</span>${label}</button>`;
-  page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية</small></span><span class="num">${money(H.balance)}</span></div>
-    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${tile('waste', '', 'توالف')}${W && W.can_decide ? tile('wasteok', '', 'اعتماد التوالف', Number(W.pending_count)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
+  page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">${TD && TD.is_manager ? 'ما استلمته من الفروع ولم تودعه بعد' : 'مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية'}</small>${TD && Number(TD.my_pending) > 0 ? `<small class="pend">منها ${money(TD.my_pending)} بانتظار ${TD.is_manager ? 'تأكيد المالك' : 'استلام المدير'}</small>` : ''}</span><span class="num">${money(H.balance)}</span></div>
+    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
   root.querySelector('.tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
   attCard();
 }
@@ -205,15 +209,22 @@ function transfer(){
   $('#sv').onclick = e => { const er = $('#fe'); if (!$('#to').value) { er.textContent = 'اختر الفرع المستلم'; er.hidden = false; return; } if (!lines.length || lines.some(l => !(l.qty > 0))) { er.textContent = 'اكتب كمية كل صنف'; er.hidden = false; return; }
     send(e.target, 'm_save_transfer', {client_id: cid, to_location: Number($('#to').value), note: $('#nt').value, lines: lines.map(l => ({product_id: l.p.id, qty: l.qty}))}, () => { toast('أُرسل التحويل — بانتظار قبول الفرع'); home(); }); };
 }
+const DIFD = {sender: 'على المرسل', receiver: 'على المستلم', lost: 'فاقد في الطريق'};
 const trCard = (t, act) => `<div class="card"><div class="row" style="border:none;padding-top:0"><b>${esc(t.from)} ← ${esc(t.to)}</b><span class="pill ${t.status === 'accepted' ? 'g' : t.status === 'rejected' ? 'b' : 'w'}">${t.status === 'accepted' ? 'مقبول' : t.status === 'rejected' ? 'مرفوض' : 'بانتظار القبول'}</span></div>
-  <div class="muted" style="font-size:.86rem">${esc(t.by)} · <span class="num">${stamp(t.at)}</span>${t.note ? ' · ' + esc(t.note) : ''}</div>${(t.lines || []).map(l => `<div class="row"><span>${esc(l.name)}</span><b class="num">${r3(l.qty)} ${l.unit === 'kg' ? 'كغم' : ''}</b></div>`).join('')}
-  ${act ? `<div class="two" style="margin-top:10px"><button class="btn2" type="button" data-no="${t.id}" style="color:var(--bad)">رفض</button><button class="btn" type="button" data-ok="${t.id}">استلمتُ — قبول</button></div>` : ''}</div>`;
+  <div class="muted" style="font-size:.86rem">${esc(t.by)} · <span class="num">${stamp(t.at)}</span>${t.note ? ' · ' + esc(t.note) : ''}</div>${act ? `<div class="dl muted" style="font-size:.84rem;border:none;padding-bottom:0"><span>الصنف</span><span style="text-align:center">المُرسل</span><span style="text-align:center">وصلني</span></div>` + (t.lines || []).map(l => `<div class="dl"><span>${esc(l.name)}</span><b class="num" style="text-align:center">${r3(l.qty)}</b><input inputmode="decimal" autocomplete="off" aria-label="الكمية التي وصلت من ${esc(l.name)}" data-rl="${l.line_id}" data-sent="${r3(l.qty)}" value="${r3(l.qty)}"></div>`).join('')
+    : (t.lines || []).map(l => { const df = l.received != null && Number(l.received) !== Number(l.qty); return `<div class="row"><span>${esc(l.name)}</span><b class="num">${df ? `<span class="muted" style="font-weight:400">أُرسل ${r3(l.qty)} · وصل</span> ${r3(l.received)}` : r3(l.qty)} ${l.unit === 'kg' ? 'كغم' : ''}</b></div>`; }).join('')}
+  ${!act && t.diff_status ? `<div class="row" style="border:none"><span class="pill ${t.diff_status === 'open' ? 'w' : 'g'}">${t.diff_status === 'open' ? 'فرق بانتظار مدير الفروع' : 'سُوّي الفرق: ' + DIFD[t.diff_decision]}</span></div>` : ''}
+  ${act ? `<div class="two" style="margin-top:10px"><button class="btn2" type="button" data-no="${t.id}" style="color:var(--bad)">رفض الكل</button><button class="btn" type="button" data-ok="${t.id}">استلمتُ</button></div>` : ''}</div>`;
 async function inbox(){
   page('تحويلات واردة', '<p class="muted">جارٍ التحميل…</p>', true);
   const draw = t => { $('.wrap').innerHTML = (t.incoming.length ? t.incoming.map(x => trCard(x, true)).join('') : '<div class="card muted">لا تحويلات بانتظار القبول.</div>') + (t.recent.length ? '<div class="gh">آخر التحويلات</div>' + t.recent.map(x => trCard(x)).join('') : ''); };
   try { draw(await T('pos_transfers')); } catch (e) { if (!e.ended) toast(e.message, true); return; }
   $('.wrap').onclick = async e => { const b = e.target.closest('[data-ok],[data-no]'); if (!b) return; b.disabled = true;
-    try { draw(await T('pos_decide_transfer', {p_id: Number(b.dataset.ok || b.dataset.no), p_ok: !!b.dataset.ok})); toast(b.dataset.ok ? 'قُبل التحويل ودخل المخزون' : 'رُفض التحويل'); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
+    try { if (b.dataset.ok) { const lines = [...b.closest('.card').querySelectorAll('[data-rl]')].map(i => ({line_id: Number(i.dataset.rl), qty: numv(i)}));
+        if (lines.some(l => !(l.qty >= 0))) { toast('اكتب الكمية التي وصلت لكل صنف', true); b.disabled = false; return; }
+        const r = await T('m_receive_transfer', {p_id: Number(b.dataset.ok), p_lines: lines}); draw(r); toast(r.diff ? 'دخل ما وصل إلى المخزون — الفرق أُرسل لمدير الفروع' : 'استُلم التحويل ودخل المخزون'); }
+      else { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'تأكيد رفض الكل'; b.disabled = false; return; } draw(await T('pos_decide_transfer', {p_id: Number(b.dataset.no), p_ok: false})); toast('رُفض التحويل'); } } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
+  $('.wrap').oninput = e => { const i = e.target; if (i.dataset && i.dataset.rl) i.classList.toggle('df', numv(i) !== Number(i.dataset.sent)); };
 }
 // ---- expense
 function expense(){
@@ -291,7 +302,44 @@ async function wasteok(){
     b.disabled = true;
     try { draw(await T('m_decide_waste', {p_id: Number(id), p_ok: ok, p_note: ok ? null : inp.value})); toast(ok ? 'اعتُمد وخُصم من مخزون الفرع' : 'رُفض الطلب'); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
 }
-const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok};
+// ---- cash: the cashier says what he handed over; it leaves his balance when the manager confirms on his own phone
+const DST = {manager: 'لمدير الفروع', owner: 'للمالك', bank: 'إيداع بنكي'}, DSTAT = {pending: ['w', 'بانتظار التأكيد'], approved: ['g', 'تم الاستلام'], rejected: ['b', 'مرفوض']};
+async function cash(){
+  let photo = null, dest = 'bank', cid = uid();
+  page('النقد', '<p class="muted">جارٍ التحميل…</p>', true);
+  const draw = c => { const free = r3(Number(c.balance) - Number(c.pending_total)); photo = null;
+    $('.wrap').innerHTML = `${c.is_manager && c.incoming.length ? '<div class="gh" style="margin-top:0">بانتظار استلامك</div>' + c.incoming.map(d => `<div class="card" data-d="${d.id}"><div class="row" style="border:none;padding-top:0"><b>${esc(d.name)} · ${esc(d.branch)}</b><b class="num" style="font-size:1.3rem">${money(d.amount)}</b></div><div class="muted" style="font-size:.86rem"><span class="num">${stamp(d.at)}</span> · بعهدته الآن <span class="num">${money(d.holding)}</span></div>
+        <div class="fld" style="margin:10px 0 0" hidden data-dn="${d.id}"><label for="dn${d.id}">سبب الرفض</label><input id="dn${d.id}" autocomplete="off"></div><div class="two" style="margin-top:10px"><button class="btn2" type="button" data-dno="${d.id}" style="color:var(--bad)">لم أستلم</button><button class="btn" type="button" data-dok="${d.id}">استلمتُ ${money(d.amount)}</button></div></div>`).join('') : ''}
+      <div class="card bal"><span>النقد بعهدتك${Number(c.pending_total) > 0 ? `<small class="pend">${money(c.pending_total)} بانتظار ${c.is_manager ? 'تأكيد المالك' : 'استلام المدير'}</small>` : ''}</span><span class="num">${money(c.balance)}</span></div>
+      <div class="card">${c.is_manager ? `<div class="seg"><button type="button" class="chip" data-dst="bank" aria-pressed="${dest === 'bank'}">إيداع في البنك</button><button type="button" class="chip" data-dst="owner" aria-pressed="${dest === 'owner'}">تسليم للمالك</button></div>` : ''}
+        <div class="fld"><label for="ca">${c.is_manager ? 'المبلغ' : 'المبلغ الذي سلّمته للمدير'} (دينار)</label><input id="ca" inputmode="decimal" autocomplete="off" dir="ltr" style="text-align:center;font-size:1.4rem" placeholder="${money(free)}"></div>
+        ${c.is_manager ? `<div class="fld"><label for="cn">ملاحظة (اختياري)</label><input id="cn" autocomplete="off"></div>${photoBox('cph', 'صوّر إشعار الإيداع')}` : ''}</div>
+      <p class="muted" style="font-size:.9rem">${c.is_manager ? 'يُخصم من عهدتك بعد تأكيد المالك.' : 'يبقى المبلغ بعهدتك حتى يؤكّد المدير الاستلام من هاتفه.'}</p><div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">${c.is_manager ? 'إرسال' : 'سلّمتُ المدير'}</button>
+      ${c.is_manager && c.holders.length ? '<div class="gh">النقد عند الموظفين</div><div class="card">' + c.holders.map(h => `<div class="row"><span>${esc(h.name)}</span><b class="num">${money(h.balance)}</b></div>`).join('') + '</div>' : ''}
+      ${c.mine.length ? '<div class="gh">آخر تسليماتي</div><div class="card">' + c.mine.map(d => `<div class="row"><span><span class="num">${stamp(d.at)}</span> · ${DST[d.dest]}${d.status === 'rejected' && d.note ? '<br><small class="muted">' + esc(d.note) + '</small>' : ''}<br><span class="pill ${DSTAT[d.status][0]}">${DSTAT[d.status][1]}${d.decided_by && d.status !== 'pending' ? ' · ' + esc(d.decided_by) : ''}</span></span><b class="num">${money(d.amount)}</b></div>`).join('') + '</div>' : ''}`;
+    if (c.is_manager) bindPhoto('cph', v => photo = v);
+    $('#sv').onclick = e => { const er = $('#fe'), a = numv($('#ca')), bad = m => { er.textContent = m; er.hidden = false; }; if (!(a > 0)) return bad('اكتب المبلغ'); if (a > free + 0.0005) return bad('المبلغ أكبر مما بعهدتك (' + money(free) + ')'); if (c.is_manager && dest === 'bank' && !photo) return bad('صوّر إشعار الإيداع');
+      send(e.target, 'm_declare_delivery', {client_id: cid, amount: a, dest: c.is_manager ? dest : 'manager', note: c.is_manager ? $('#cn').value : '', photo}, r => { cid = uid(); toast(c.is_manager ? 'أُرسل للمالك للتأكيد' : 'أُرسل للمدير — بانتظار تأكيده'); draw(r); }); }; };
+  try { draw(await T('m_cash')); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').onclick = async e => { const s = e.target.closest('[data-dst]'); if (s) { dest = s.dataset.dst; document.querySelectorAll('[data-dst]').forEach(x => x.setAttribute('aria-pressed', x === s)); const lb = $('#cph') && $('#cph').closest('label'); if (lb) lb.hidden = dest !== 'bank'; return; }
+    const b = e.target.closest('[data-dok],[data-dno]'); if (!b) return; const id = b.dataset.dok || b.dataset.dno, ok = !!b.dataset.dok, box = $(`[data-dn="${id}"]`), inp = $('#dn' + id);
+    if (!ok && box.hidden) { box.hidden = false; inp.focus(); b.textContent = 'تأكيد: لم أستلم'; return; } if (!ok && !inp.value.trim()) { toast('اكتب سبب الرفض', true); inp.focus(); return; }
+    b.disabled = true; try { const r = await T('m_decide_delivery', {p_id: Number(id), p_ok: ok, p_note: ok ? null : inp.value}); toast(ok ? 'دخل المبلغ في عهدتك' : 'رُفض التسليم'); draw(r); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
+}
+// ---- transfer differences: what was sent and what arrived do not match; the manager says where the difference goes
+async function diffs(){
+  page('فروقات التحويلات', '<p class="muted">جارٍ التحميل…</p>', true);
+  const draw = list => { $('.wrap').innerHTML = list.length ? list.map(t => `<div class="card" data-t="${t.id}"><div class="row" style="border:none;padding-top:0"><b>${esc(t.from)} ← ${esc(t.to)}</b><span class="num muted">${stamp(t.at)}</span></div>
+      <div class="dl muted" style="font-size:.84rem;border:none;padding-bottom:0"><span>الصنف</span><span style="text-align:center">أُرسل</span><span style="text-align:center">وصل</span></div>
+      ${t.lines.filter(l => l.received != null && Number(l.received) !== Number(l.qty)).map(l => `<div class="dl"><span>${esc(l.name)}<br><small style="color:var(--bad);font-weight:600">${Number(l.qty) > Number(l.received) ? 'نقص' : 'زيادة'} <span class="num">${r3(Math.abs(l.qty - l.received))}</span> ${l.unit === 'kg' ? 'كغم' : ''}</small></span><b class="num" style="text-align:center">${r3(l.qty)}</b><b class="num" style="text-align:center">${r3(l.received)}</b></div>`).join('')}
+      <div class="fld" style="margin:10px 0"><label for="tn${t.id}">ملاحظة القرار</label><input id="tn${t.id}" autocomplete="off"></div>
+      <div class="three"><button class="btn2" type="button" data-dec="sender">على المرسل</button><button class="btn2" type="button" data-dec="receiver">على المستلم</button><button class="btn2" type="button" data-dec="lost">فاقد في الطريق</button></div>
+      <p class="muted" style="font-size:.84rem;margin:8px 0 0">على المرسل: يرجع الفرق لمخزونه. على المستلم: يُحسب أنه وصله. فاقد: يخرج من المخزونين.</p></div>`).join('') : '<div class="card muted">لا فروقات مفتوحة.</div>'; };
+  try { draw(await T('m_diffs')); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').onclick = async e => { const b = e.target.closest('[data-dec]'); if (!b) return; const id = b.closest('[data-t]').dataset.t, inp = $('#tn' + id); if (!inp.value.trim()) { toast('اكتب ملاحظة القرار', true); inp.focus(); return; }
+    b.disabled = true; try { draw(await T('m_settle_transfer', {p_id: Number(id), p_decision: b.dataset.dec, p_note: inp.value})); toast('سُوّي الفرق: ' + DIFD[b.dataset.dec]); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
+}
+const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok, cash, diffs};
 async function start(){
   if (!S) { login(); return; }
   root.innerHTML = '<div class="login"><div class="card" style="text-align:center">جارٍ التحميل…</div></div>';
