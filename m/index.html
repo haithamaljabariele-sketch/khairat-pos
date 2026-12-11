@@ -33,10 +33,31 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.num{font-varian
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}img.pv{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:block;margin:8px auto}
 .toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:9;max-width:92vw;text-align:center}.toast.bad{background:var(--bad)}
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}.login .card{width:min(420px,100%);padding:24px}.login h1{font-size:1.25rem;text-align:center;margin:8px 0 16px}
+/* kx 1 · one easing, quick 150 and standard 240; pages rise in once, buttons answer the finger */
+:root{--e:cubic-bezier(.2,0,0,1);--t1:150ms;--t2:240ms;--good:#17733a}
+.ico{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;color:var(--accent)}
+.ico.sm{width:20px;height:20px;display:inline-block;vertical-align:-4px;color:inherit}
+.tile span{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--accent-soft);font-size:1rem}
+.tile{min-height:112px;gap:8px}
+.tile.need{border-color:var(--bad)}
+button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 4px var(--sun)}
+.top .tb:focus-visible{outline-color:var(--sun);box-shadow:none}
+.pill.g{background:#e0f3e6}
+.wphoto{width:100%;max-height:300px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:var(--sunk);display:block;margin-top:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.95rem;margin-top:8px}.kv span{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.btn2,.tile,.chip,.pick,.tb,.x{transition:transform 100ms var(--e),background-color var(--t1) var(--e),border-color var(--t1) var(--e),color var(--t1) var(--e),opacity var(--t1) var(--e)}
+  .btn:active,.btn2:active,.tile:active,.chip:active,.tb:active{transform:scale(.97)}
+  .fld input,.fld select,.fld textarea,.ln input{transition:border-color var(--t1) var(--e),box-shadow var(--t1) var(--e),background-color var(--t1) var(--e)}
+  .wrap.kx-in{animation:kxIn var(--t2) var(--e) both}
+  .toast:not([hidden]){animation:kxToast var(--t2) var(--e) both}
+}
+@keyframes kxIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes kxToast{from{opacity:0;transform:translate(-50%,10px)}}
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.2';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.3';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -77,7 +98,7 @@ async function login(msg){
 function out(silent){ const t = S && S.token; S = null; H = null; store.del('m_session'); if (t && !silent) rpc('pos_logout', {p_token: t}).catch(() => {}); login(silent ? 'انتهت الجلسة — سجّل الدخول من جديد' : ''); }
 // ---- frame
 function page(title, body, back){
-  root.innerHTML = `<div class="top">${back ? '<button class="tb" id="bk" type="button">→ رجوع</button>' : '<img src="../icon-192.png" width="38" height="38" alt="" style="border-radius:8px;background:#fff">'}<b>${esc(title)}<small>${esc(H.branch.name)} · ${esc(H.user.name)}</small></b>${back ? '' : '<button class="tb" id="lo" type="button">خروج</button>'}</div><div class="wrap">${body}</div>`;
+  root.innerHTML = `<div class="top">${back ? '<button class="tb" id="bk" type="button">→ رجوع</button>' : '<img src="../icon-192.png" width="38" height="38" alt="" style="border-radius:8px;background:#fff">'}<b>${esc(title)}<small>${esc(H.branch.name)} · ${esc(H.user.name)}</small></b>${back ? '' : '<button class="tb" id="lo" type="button">خروج</button>'}</div><div class="wrap kx-in">${body}</div>`;
   if (back) $('#bk').onclick = home; else $('#lo').onclick = () => out();
   window.scrollTo(0, 0);
 }
@@ -86,11 +107,15 @@ const under = id => { const o = [Number(id)]; for (let i = 0; i < o.length; i++)
 const pById = id => H.products.find(p => p.id == id), unit = p => p.unit === 'kg' ? 'كغم' : 'قطعة';
 // products laid out by the tree: main group, then company
 const tree = () => roots().map(r => ({name: r.name, parts: [{name: '', items: H.products.filter(p => p.group_id === r.id)}, ...kids(r.id).map(k => ({name: k.name, items: H.products.filter(p => under(k.id).includes(p.group_id))}))].filter(x => x.items.length)})).filter(r => r.parts.length);
+const IC = {purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
+const ico = (k, sm) => `<svg class="ico${sm ? ' sm' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+let W = null;
 async function home(){
   let inbox = 0; try { const t = await T('pos_transfers'); inbox = t.incoming.length; const l = await T('m_lists'); H.balance = l.balance; } catch (e) { if (e.ended) return; }
-  const tile = (id, ic, label, n) => `<button class="tile" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ic}</span>${label}</button>`;
+  try { W = await T('m_waste'); } catch (e) { if (e.ended) return; W = null; }
+  const tile = (id, ic, label, n) => `<button class="tile${n ? ' need' : ''}" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ico(id)}</span>${label}</button>`;
   page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية</small></span><span class="num">${money(H.balance)}</span></div>
-    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
+    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${tile('waste', '', 'توالف')}${W && W.can_decide ? tile('wasteok', '', 'اعتماد التوالف', Number(W.pending_count)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
   root.querySelector('.tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
   attCard();
 }
@@ -143,7 +168,7 @@ function picker(onPick){
   $('#pkl').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; ov.remove(); onPick(pById(b.dataset.p)); };
   draw();
 }
-const photoBox = id => `<label class="btn2" style="display:flex;align-items:center;justify-content:center"><input type="file" id="${id}" accept="image/*" capture="environment" hidden>📷 تصوير الفاتورة</label><img class="pv" id="${id}v" alt="" hidden>`;
+const photoBox = (id, label) => `<label class="btn2" style="display:flex;align-items:center;justify-content:center;gap:8px"><input type="file" id="${id}" accept="image/*" capture="environment" hidden>${ico('camera', 1)} ${label || 'تصوير الفاتورة'}</label><img class="pv" id="${id}v" alt="" hidden>`;
 function bindPhoto(id, set){ $('#' + id).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const u = await shrink(f); set(u.split(',')[1]); const v = $('#' + id + 'v'); v.src = u; v.hidden = false; } catch (x) { toast(x.message, true); } }; }
 async function send(btn, fn, payload, ok){ const er = $('#fe'); er.hidden = true; btn.disabled = true;
   try { const r = await T(fn, {p: payload}); ok(r); } catch (e) { if (!e.ended) { er.textContent = e.message; er.hidden = false; } btn.disabled = false; } }
@@ -227,7 +252,46 @@ async function lists(){
     <div class="gh">المصاريف</div><div class="card">${l.expenses.map(x => `<div class="row"><span>${esc(x.type)}${x.note ? ' — ' + esc(x.note) : ''}<br><small class="muted">${esc(x.by)} · <span class="num">${stamp(x.at)}</span></small></span><b class="num">${money(x.amount)}</b></div>`).join('') || '<span class="muted">لا مصاريف.</span>'}</div>
     <div class="gh">التحويلات</div>${[...t.incoming, ...t.recent].map(x => trCard(x)).join('') || '<div class="card muted">لا تحويلات.</div>'}`;
 }
-const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists};
+// ---- waste: what was thrown away, why, and a photo of it; nothing leaves the stock until a manager accepts
+const WST = {pending: ['w', 'بانتظار الاعتماد'], accepted: ['g', 'معتمد'], rejected: ['b', 'مرفوض']};
+const wCard = (x, act) => `<div class="card" data-w="${x.id}"><div class="row" style="border:none;padding-top:0"><b>${esc(x.product)}</b><span class="pill ${WST[x.status][0]}">${WST[x.status][1]}</span></div>
+  <div class="kv"><span>الكمية</span><b class="num">${r3(x.qty)} ${x.unit === 'kg' ? 'كغم' : 'قطعة'}</b>${act && Number(x.value) > 0 ? `<span>القيمة تقريباً</span><b class="num">${money(x.value)} د.أ</b>` : ''}<span>السبب</span><b>${esc(x.reason)}${x.note ? ' — ' + esc(x.note) : ''}</b>
+    <span>أدخله</span><span style="color:var(--ink)">${esc(x.by)}${act ? ' · ' + esc(x.branch) : ''} · <span class="num">${stamp(x.at)}</span></span>${x.status !== 'pending' ? `<span>القرار</span><span style="color:var(--ink)">${esc(x.decided_by || '')}${x.decide_note ? ' — ' + esc(x.decide_note) : ''}</span>` : ''}</div>
+  <button class="btn2" type="button" data-wp="${x.id}" style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ico('camera', 1)} عرض الصورة</button>
+  ${act ? `<div class="fld" style="margin:10px 0 0" hidden data-wn="${x.id}"><label for="wn${x.id}">سبب الرفض</label><input id="wn${x.id}" autocomplete="off"></div><div class="two" style="margin-top:10px"><button class="btn2" type="button" data-no="${x.id}" style="color:var(--bad)">رفض</button><button class="btn" type="button" data-ok="${x.id}">اعتماد</button></div>` : ''}</div>`;
+async function wPhoto(b){ b.disabled = true; try { const d = await T('m_waste_photo', {p_id: Number(b.dataset.wp)}); const im = document.createElement('img'); im.className = 'wphoto'; im.alt = 'صورة التالف'; im.src = 'data:image/jpeg;base64,' + d; b.replaceWith(im); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } }
+async function waste(){
+  let photo = null, prod = null; const cid = uid();
+  page('توالف', '<p class="muted">جارٍ التحميل…</p>', true);
+  try { W = await T('m_waste'); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').innerHTML = `<div class="card"><div class="fld"><label>الصنف التالف</label><button class="btn2" type="button" id="wpick" style="text-align:right;padding:0 12px">اختر الصنف</button></div>
+      <div class="fld"><label for="wq">الكمية <span id="wu"></span></label><input id="wq" inputmode="decimal" autocomplete="off" dir="ltr" style="text-align:center;font-size:1.4rem"></div>
+      <div class="fld"><label for="wr">سبب التلف</label><select id="wr"><option value="">اختر السبب</option>${W.reasons.map(r => `<option value="${r.id}" data-n="${r.needs_note ? 1 : ''}">${esc(r.name)}</option>`).join('')}</select></div>
+      <div class="fld" style="margin:0"><label for="wt">توضيح <span id="wtn" class="muted">(اختياري)</span></label><input id="wt" autocomplete="off"></div></div>
+    <div class="card">${photoBox('wph', 'صوّر التالف')}</div>
+    <p class="muted" style="font-size:.9rem">يذهب الطلب إلى مدير الفروع. لا يُخصم من المخزون إلا بعد اعتماده.</p><div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">إرسال للاعتماد</button>
+    ${W.mine.length ? '<div class="gh">آخر توالف هذا الفرع</div>' + W.mine.map(x => wCard(x)).join('') : ''}`;
+  bindPhoto('wph', v => photo = v);
+  $('#wpick').onclick = () => picker(p => { prod = p; $('#wpick').innerHTML = '<b>' + esc(p.name) + '</b>'; $('#wu').textContent = '(' + unit(p) + ')'; $('#wq').focus(); });
+  $('#wr').onchange = () => { $('#wtn').textContent = $('#wr').selectedOptions[0].dataset.n ? '(مطلوب)' : '(اختياري)'; };
+  $('.wrap').addEventListener('click', e => { const b = e.target.closest('[data-wp]'); if (b) wPhoto(b); });
+  $('#sv').onclick = e => { const er = $('#fe'), q = numv($('#wq')), bad = m => { er.textContent = m; er.hidden = false; er.scrollIntoView({block: 'center'}); };
+    if (!prod) return bad('اختر الصنف التالف'); if (!(q > 0)) return bad('اكتب الكمية التالفة'); if (!$('#wr').value) return bad('اختر سبب التلف');
+    if ($('#wr').selectedOptions[0].dataset.n && !$('#wt').value.trim()) return bad('اكتب السبب في خانة التوضيح'); if (!photo) return bad('صوّر التالف قبل الإرسال');
+    send(e.target, 'm_save_waste', {client_id: cid, product_id: prod.id, qty: q, reason_id: Number($('#wr').value), note: $('#wt').value, photo}, () => { toast('أُرسل للاعتماد'); home(); }); };
+}
+async function wasteok(){
+  page('اعتماد التوالف', '<p class="muted">جارٍ التحميل…</p>', true);
+  const draw = w => { W = w; $('.wrap').innerHTML = w.pending.length ? w.pending.map(x => wCard(x, true)).join('') : '<div class="card muted">لا توالف بانتظار الاعتماد.</div>'; };
+  try { draw(await T('m_waste')); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').onclick = async e => { const p = e.target.closest('[data-wp]'); if (p) return wPhoto(p);
+    const b = e.target.closest('[data-ok],[data-no]'); if (!b) return; const id = b.dataset.ok || b.dataset.no, ok = !!b.dataset.ok, box = $(`[data-wn="${id}"]`), inp = $('#wn' + id);
+    if (!ok && box.hidden) { box.hidden = false; inp.focus(); b.textContent = 'تأكيد الرفض'; return; }
+    if (!ok && !inp.value.trim()) { toast('اكتب سبب الرفض', true); inp.focus(); return; }
+    b.disabled = true;
+    try { draw(await T('m_decide_waste', {p_id: Number(id), p_ok: ok, p_note: ok ? null : inp.value})); toast(ok ? 'اعتُمد وخُصم من مخزون الفرع' : 'رُفض الطلب'); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
+}
+const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok};
 async function start(){
   if (!S) { login(); return; }
   root.innerHTML = '<div class="login"><div class="card" style="text-align:center">جارٍ التحميل…</div></div>';
