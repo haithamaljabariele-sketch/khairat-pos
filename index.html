@@ -250,7 +250,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '1.8',
+  VERSION: '1.9',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -436,9 +436,8 @@ async function closePos(){
   const card = Number(st.card) > 0; let photo = null;
   dialog(`<h2>إغلاق نقطة البيع</h2><div class="info"><span>الفرع</span><b>${esc(st.branch)}</b><span>الموظف</span><b>${esc(st.cashier)}</b><span>تاريخ المبيعات</span><b class="num">${dmy(st.day)}</b></div>
     <table class="settle">${rows(st)}</table>
-    ${card ? `<div class="box"><b>تسوية جهاز الفيزا</b><div class="muted" style="font-size:.9rem">اعمل تسوية (ترحيل) على جهاز الفيزا ثم صوّر ورقة التسوية. يجب أن يطابق مجموعها ${money(st.card)}.</div>
-      <label class="btn2 pick" id="vPickL"><input type="file" id="vPick" accept="image/*" capture="environment" hidden>📷 تصوير ورقة التسوية</label><img id="vPrev" alt="" hidden>
-      <label class="chk"><input type="checkbox" id="vLater"> لا توجد كاميرا على هذا الجهاز — سأرسل الصورة لاحقاً من الهاتف</label></div>` : ''}
+    ${card ? `<div class="box"><b>تسوية جهاز الفيزا</b><div class="muted" style="font-size:.9rem">اعمل تسوية (ترحيل) على جهاز الفيزا. يجب أن يطابق مجموعها ${money(st.card)}.</div>
+      <div class="muted" style="font-size:.95rem;color:var(--ink)">بعد الإغلاق صوّر ورقة التسوية من تطبيق الموظفين على هاتفك: «ورقة تسوية الفيزا».</div></div>` : ''}
     <div class="box"><label class="chk"><input type="checkbox" id="hOn"> <b>تسليم الصندوق لكاشير آخر</b></label>
       <div id="hBox" hidden><div class="muted" style="font-size:.9rem;margin:6px 0">الكاشير المستلم يكتب اسم دخوله وكلمة مروره بنفسه: بذلك يقرّ باستلام النقد وتنتقل العهدة إليه.</div>
         <div class="fld"><label for="hU">اسم دخول المستلم</label><input id="hU" autocapitalize="none" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:left"></div>
@@ -448,10 +447,9 @@ async function closePos(){
     <button type="button" class="btn1" id="cPrint">طباعة التسوية وإغلاق يوم الفرع</button>
     <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button></div>`);
   $('#hOn').onchange = e => { $('#hBox').hidden = !e.target.checked; $('#hNote').hidden = e.target.checked; $('#cPrint').textContent = e.target.checked ? 'طباعة التسوية وتسليم الصندوق' : 'طباعة التسوية وإغلاق يوم الفرع'; if (e.target.checked) $('#hU').focus(); };
-  if (card) { $('#vPick').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const u = await shrinkPhoto(f); photo = u.split(',')[1]; $('#ce').hidden = true; const p = $('#vPrev'); p.src = u; p.hidden = false; $('#vLater').checked = false; } catch (x) { toast(x.message, true); } }; }
   const go = async print => { const er = $('#ce'), fail = m => { er.textContent = m; er.hidden = false; }; er.hidden = true;
     const p = {};
-    if (card) { if (photo) p.visa_photo = photo; else if ($('#vLater').checked) p.visa_later = true; else { fail('صوّر ورقة تسوية جهاز الفيزا، أو اختر إرسالها لاحقاً'); return; } }
+    if (card) p.visa_later = true;   // the till has no camera: the slip is photographed from the staff phone app
     if ($('#hOn').checked) { if (!$('#hU').value.trim() || !$('#hP').value) { fail('اكتب اسم دخول المستلم وكلمة مروره'); return; } p.handover_user = $('#hU').value; p.handover_pass = $('#hP').value; }
     ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = true);
     try { const fin = await rpc('pos_close', {p_token: S.token, p}); if (print) printSettlement(fin);
