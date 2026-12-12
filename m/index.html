@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid v
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.5';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.6';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -115,7 +115,7 @@ const under = id => { const o = [Number(id)]; for (let i = 0; i < o.length; i++)
 const pById = id => H.products.find(p => p.id == id), unit = p => p.unit === 'kg' ? 'كغم' : 'قطعة';
 // products laid out by the tree: main group, then company
 const tree = () => roots().map(r => ({name: r.name, parts: [{name: '', items: H.products.filter(p => p.group_id === r.id)}, ...kids(r.id).map(k => ({name: k.name, items: H.products.filter(p => under(k.id).includes(p.group_id))}))].filter(x => x.items.length)})).filter(r => r.parts.length);
-const IC = {purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', cash:'<path d="M3 10l9-6 9 6M5 10v8M19 10v8M3 20h18M9 13v4M15 13v4"/>', diffs:'<path d="M12 4v16M5 8l-2 6h6zM19 8l-2 6h6zM5 8h14M8 20h8"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
+const IC = {purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', visa:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', cash:'<path d="M3 10l9-6 9 6M5 10v8M19 10v8M3 20h18M9 13v4M15 13v4"/>', diffs:'<path d="M12 4v16M5 8l-2 6h6zM19 8l-2 6h6zM5 8h14M8 20h8"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
 const ico = (k, sm) => `<svg class="ico${sm ? ' sm' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 let W = null, TD = null;
 async function home(){
@@ -123,7 +123,7 @@ async function home(){
   try { TD = await T('m_todo'); H.balance = TD.balance; inbox = Number(TD.transfers_in); } catch (e) { if (e.ended) return; TD = null; }
   const tile = (id, ic, label, n) => `<button class="tile${n ? ' need' : ''}" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ico(id)}</span>${label}</button>`;
   page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">${TD && TD.is_manager ? 'ما استلمته من الفروع ولم تودعه بعد' : 'مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية'}</small>${TD && Number(TD.my_pending) > 0 ? `<small class="pend">منها ${money(TD.my_pending)} بانتظار ${TD.is_manager ? 'تأكيد المالك' : 'استلام المدير'}</small>` : ''}</span><span class="num">${money(H.balance)}</span></div>
-    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
+    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${TD && Number(TD.visa) ? tile('visa', '', 'ورقة تسوية الفيزا', Number(TD.visa)) : ''}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
   root.querySelector('.tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
   attCard();
 }
@@ -343,7 +343,17 @@ async function diffs(){
   $('.wrap').onclick = async e => { const b = e.target.closest('[data-dec]'); if (!b) return; const id = b.closest('[data-t]').dataset.t, inp = $('#tn' + id); if (!inp.value.trim()) { toast('اكتب ملاحظة القرار', true); inp.focus(); return; }
     b.disabled = true; try { draw(await T('m_settle_transfer', {p_id: Number(id), p_decision: b.dataset.dec, p_note: inp.value})); toast('سُوّي الفرق: ' + DIFD[b.dataset.dec]); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
 }
-const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok, cash, diffs};
+// ---- the card machine's settlement slip: the till has no camera, so it is photographed here after closing
+async function visa(){
+  page('ورقة تسوية الفيزا', '<p class="muted">جارٍ التحميل…</p>', true);
+  const draw = list => { $('.wrap').innerHTML = list.length ? list.map(h => `<div class="card"><div class="row" style="border:none;padding-top:0"><b>إغلاق <span class="num">${String(h.day).split('-').reverse().join('/')}</span> · ${esc(h.cashier)}</b><b class="num" style="font-size:1.2rem">${money(h.card)}</b></div>
+      <div class="muted" style="font-size:.9rem">مبيعات الفيزا في هذا الإغلاق. صوّر ورقة التسوية التي أخرجها الجهاز.</div>
+      <label class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px"><input type="file" data-vs="${h.shift_id}" accept="image/*" capture="environment" hidden>${ico('camera', 1)} صوّر ورقة التسوية</label></div>`).join('') : '<div class="card muted">لا أوراق تسوية مطلوبة.</div>'; };
+  try { draw(await T('m_visa')); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').onchange = async e => { const i = e.target; if (!i.dataset || !i.dataset.vs || !i.files[0]) return; const lb = i.closest('label'); lb.style.opacity = '.6';
+    try { const u = await shrink(i.files[0]); const r = await rpc('m_visa_photo', {p_token: S.token, p_shift: Number(i.dataset.vs), p_photo: u.split(',')[1]}); if (page.clean) page.clean(); toast('وصلت الصورة'); draw(r); } catch (x) { if (!x.ended) toast(x.message, true); lb.style.opacity = ''; } };
+}
+const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok, cash, diffs, visa};
 async function start(){
   if (!S) { login(); return; }
   root.innerHTML = '<div class="login"><div class="card" style="text-align:center">جارٍ التحميل…</div></div>';
