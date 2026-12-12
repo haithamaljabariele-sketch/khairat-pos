@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid v
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.4';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.5';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -80,7 +80,7 @@ async function rpc(fn, args){
   if (!res.ok) { const msg = String((j && (j.message || j.hint)) || t || res.statusText); if (/SESSION_ENDED/.test(msg)) { out(true); throw {message: 'انتهت الجلسة', ended: true}; } throw {message: msg}; }
   return j;
 }
-const T = (fn, extra) => rpc(fn, {p_token: S.token, ...(extra || {})});
+const T = (fn, extra) => rpc(fn, {p_token: S.token, ...(extra || {})}).then(r => { if (/save|declare|decide|receive|settle/.test(fn) && page.clean) page.clean(); return r; });
 function shrink(file){ return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
   img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.72)); };
   img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('تعذّر قراءة الصورة')); }; img.src = u; }); }
@@ -103,7 +103,11 @@ function out(silent){ const t = S && S.token; S = null; H = null; store.del('m_s
 // ---- frame
 function page(title, body, back){
   root.innerHTML = `<div class="top">${back ? '<button class="tb" id="bk" type="button">→ رجوع</button>' : '<img src="../icon-192.png" width="38" height="38" alt="" style="border-radius:8px;background:#fff">'}<b>${esc(title)}<small>${esc(H.branch.name)} · ${esc(H.user.name)}</small></b>${back ? '' : '<button class="tb" id="lo" type="button">خروج</button>'}</div><div class="wrap kx-in">${body}</div>`;
-  if (back) $('#bk').onclick = home; else $('#lo').onclick = () => out();
+  page.clean = null;
+  if (back) { let dirty = false; const w = $('.wrap'), bk = $('#bk'); w.addEventListener('input', () => { dirty = true; }); w.addEventListener('change', () => { dirty = true; }); page.clean = () => { dirty = false; };
+    // leaving a form with something typed asks once; a save clears it
+    bk.onclick = () => { if (dirty && !bk.dataset.sure) { bk.dataset.sure = 1; bk.textContent = 'خروج بلا حفظ؟'; bk.style.background = 'var(--bad)'; setTimeout(() => { if (bk.isConnected) { delete bk.dataset.sure; bk.textContent = '→ رجوع'; bk.style.background = ''; } }, 4000); return; } home(); }; }
+  else $('#lo').onclick = () => out();
   window.scrollTo(0, 0);
 }
 const gById = id => H.groups.find(g => g.id == id), kids = id => H.groups.filter(g => g.parent_id == id), roots = () => H.groups.filter(g => g.parent_id === null);
