@@ -250,7 +250,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.0',
+  VERSION: '2.1',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -792,7 +792,7 @@ function renderQueue(){ const el = $('#qpill'); if (!el) return; el.hidden = !qu
 let flushing = false;
 async function flush(){
   if (flushing || !queue.length || !S) return; flushing = true;
-  try { while (queue.length) { try { await rpc('pos_save_sale', {p_token: S.token, p: queue[0].payload}); } catch (e) { if (e.offline || e.ended) break; console.error('sale refused', e, queue[0]); store.set('pos_refused', [...store.get('pos_refused', []), {...queue[0], error: e.message}]); }
+  try { while (queue.length) { try { await rpc('pos_save_sale', {p_token: S.token, p: queue[0].payload}); } catch (e) { if (e.offline || e.ended) break; if (/نقطة البيع مغلقة/.test(e.message || '')) { toast(`${queue.length} فاتورة تنتظر — افتح نقطة البيع لتُرسل`, true); break; } console.error('sale refused', e, queue[0]); store.set('pos_refused', [...store.get('pos_refused', []), {...queue[0], error: e.message}]); }
       queue.shift(); store.set('pos_queue', queue); renderQueue(); } }
   finally { flushing = false; }
 }
