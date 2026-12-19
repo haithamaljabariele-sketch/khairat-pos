@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid v
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.7';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.8';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -118,13 +118,20 @@ const tree = () => roots().map(r => ({name: r.name, parts: [{name: '', items: H.
 const IC = {purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', visa:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', cash:'<path d="M3 10l9-6 9 6M5 10v8M19 10v8M3 20h18M9 13v4M15 13v4"/>', diffs:'<path d="M12 4v16M5 8l-2 6h6zM19 8l-2 6h6zM5 8h14M8 20h8"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
 const ico = (k, sm) => `<svg class="ico${sm ? ' sm' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 let W = null, TD = null;
+// weekly and monthly counts are required: Friday evening for the week, the last day for the month
+const KN = {day_start: 'يومي — بداية اليوم', day_end: 'يومي — نهاية اليوم', weekly: 'أسبوعي', monthly: 'شهري'};
+const enDate = s => { const d = new Date(String(s).slice(0, 10) + 'T12:00:00'); return d.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}); };
+const dueCard = () => { const du = (TD && TD.count_due) || []; if (!du.length) return '';
+  return `<button type="button" class="card" data-go="count" style="display:block;width:100%;text-align:start;border:1.5px solid var(--warn);color:var(--ink)">${du.map(x => `<div><b>جرد ${KN[x.kind]} مطلوب</b> <small class="muted">${x.kind === 'weekly' ? 'أسبوع الجمعة' : 'نهاية شهر'} ${enDate(x.end)}${x.late ? ' — متأخر' : ' — اليوم'}</small></div>`).join('')}</button>`; };
 async function home(){
   let inbox = 0;
   try { TD = await T('m_todo'); H.balance = TD.balance; inbox = Number(TD.transfers_in); } catch (e) { if (e.ended) return; TD = null; }
   const tile = (id, ic, label, n) => `<button class="tile${n ? ' need' : ''}" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ico(id)}</span>${label}</button>`;
   page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">${TD && TD.is_manager ? 'ما استلمته من الفروع ولم تودعه بعد' : 'مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية'}</small>${TD && Number(TD.my_pending) > 0 ? `<small class="pend">منها ${money(TD.my_pending)} بانتظار ${TD.is_manager ? 'تأكيد المالك' : 'استلام المدير'}</small>` : ''}</span><span class="num">${money(H.balance)}</span></div>
-    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد')}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${TD && Number(TD.visa) ? tile('visa', '', 'ورقة تسوية الفيزا', Number(TD.visa)) : ''}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
+    ${dueCard()}
+    <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد', TD && TD.count_due ? TD.count_due.length : 0)}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${TD && Number(TD.visa) ? tile('visa', '', 'ورقة تسوية الفيزا', Number(TD.visa)) : ''}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
   root.querySelector('.tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
+  const dc = root.querySelector('button.card[data-go]'); if (dc) dc.onclick = () => VIEWS.count();
   attCard();
 }
 // ---- attendance: presence is proven at sign-in and again every two minutes while this page is open
@@ -244,17 +251,19 @@ function expense(){
 // ---- count, laid out by the tree; only what is typed is counted
 async function count(){
   let book = null; if (H.can_stock) { try { book = await T('m_stock'); } catch (e) { if (e.ended) return; } }
-  const cid = uid();
-  page('جرد', `<div class="fld"><input id="cq" placeholder="بحث باسم الصنف" autocomplete="off"></div><p class="muted" style="font-size:.9rem">اكتب الكمية الموجودة فعلاً لكل صنف تعدّه؛ ما تتركه فارغاً لا يتغيّر. بعد الحفظ يصبح رصيد الصنف ما كتبته.</p><div id="ct"></div>
+  const cid = uid(); const du = (TD && TD.count_due) || [];
+  let knd = du.some(x => x.kind === 'monthly') ? 'monthly' : du.some(x => x.kind === 'weekly') ? 'weekly' : 'day_end';
+  page('جرد', `<div class="seg" id="ck">${Object.keys(KN).map(k => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === knd}">${KN[k]}${du.some(x => x.kind === k) ? ' · مطلوب' : ''}</button>`).join('')}</div><div class="fld"><input id="cq" placeholder="بحث باسم الصنف" autocomplete="off"></div><p class="muted" style="font-size:.9rem">اكتب الكمية الموجودة فعلاً لكل صنف تعدّه؛ ما تتركه فارغاً لا يتغيّر. بعد الحفظ يصبح رصيد الصنف ما كتبته.</p><div id="ct"></div>
     <div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">حفظ الجرد</button>`, true);
   const val = {};
   const draw = () => { const q = norm($('#cq').value);
     $('#ct').innerHTML = tree().map(r => { const parts = r.parts.map(pt => { const its = pt.items.filter(p => !q || norm(p.name).includes(q)); return its.length ? `${pt.name ? `<div class="muted" style="font-weight:600;margin-top:8px">${esc(pt.name)}</div>` : ''}${its.map(p => `<div class="ln two"><b>${esc(p.name)}<br><small class="muted">${unit(p)}${book ? ' · الدفتر ' + r3(book[p.id] || 0) : ''}</small></b><input inputmode="decimal" data-p="${p.id}" value="${val[p.id] ?? ''}" placeholder="—"><span></span></div>`).join('')}` : ''; }).join('');
       return parts ? `<div class="gh">${esc(r.name)}</div><div class="card" style="padding:4px 12px">${parts}</div>` : ''; }).join('') || '<div class="card muted">لا أصناف.</div>'; };
+  $('#ck').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; knd = b.dataset.k; $('#ck').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); };
   $('#cq').oninput = draw; $('#ct').oninput = e => { const p = e.target.dataset.p; if (p) { if (e.target.value.trim() === '') delete val[p]; else val[p] = e.target.value; } }; draw();
   $('#sv').onclick = e => { const er = $('#fe'), lines = Object.entries(val).map(([p, v]) => ({product_id: Number(p), counted: numv({value: v})}));
     if (!lines.length) { er.textContent = 'اكتب كمية صنف واحد على الأقل'; er.hidden = false; return; } if (lines.some(l => !(l.counted >= 0))) { er.textContent = 'كمية غير صحيحة'; er.hidden = false; return; }
-    send(e.target, 'm_save_count', {client_id: cid, lines}, r => { toast(`حُفظ جرد ${r.n} صنف`); home(); }); };
+    send(e.target, 'm_save_count', {client_id: cid, kind: knd, lines}, r => { toast(`حُفظ الجرد ال${KN[knd].replace('يومي — ', 'يومي ')}: ${r.n} صنف`); home(); }); };
 }
 async function stock(){
   page('المخزون', '<p class="muted">جارٍ التحميل…</p>', true); let k; try { k = await T('m_stock'); } catch (e) { if (!e.ended) $('.wrap').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
