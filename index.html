@@ -251,7 +251,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.6',
+  VERSION: '2.7',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -483,7 +483,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bPrice">تغيير سعر</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane bill" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -526,6 +526,7 @@ function shell(){
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
   $('#bOut').onclick = closePos;
   $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
+  $('#bPrice').onclick = () => { if ($('#dlg').innerHTML) return; pickFor = priceForm; openSearch(''); };
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
@@ -584,7 +585,7 @@ function openSearch(q){
   const d = dialog(`<div class="shead"><input id="sq" autocomplete="off" spellcheck="false" placeholder="اسم الصنف أو رقم الباركود" value="${esc(ui.q)}"><button type="button" class="btn2" id="dNo">إغلاق</button></div>
     <div class="chips" id="chips"></div><div class="chips" id="subchips" hidden></div><div class="tiles" id="tiles"></div>`, 'search');
   const sq = $('#sq');
-  const choose = p => { if (!p) return; $('#dlg').innerHTML = ''; const i = add(p, 1); select(i); };     // chosen by hand: its quantity is typed next
+  const choose = p => { if (!p) return; $('#dlg').innerHTML = ''; if (pickFor) { const f = pickFor; pickFor = null; return f(p); } const i = add(p, 1); select(i); };     // chosen by hand: its quantity is typed next
   sq.oninput = () => { ui.q = sq.value; ui.hi = 0; renderTiles(); };
   sq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const l = shown(); choose(l[Math.min(ui.hi, l.length - 1)]); } else if (e.key === 'Escape') closeDlg();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = shown().length; if (n) { ui.hi = (ui.hi + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; renderTiles(); } } };
@@ -617,7 +618,22 @@ function renderTiles(){
 
 // ---------------------------------------------------------------- dialogs
 function dialog(html, cls){ $('#dlg').innerHTML = `<div class="ov" role="dialog" aria-modal="true"><div class="dlg ${cls || ''}">${html}</div></div>`; return $('#dlg .dlg'); }
-function closeDlg(){ $('#dlg').innerHTML = ''; const s = $('#scan'); if (s) s.focus(); }
+let pickFor = null;     // the product search is choosing a product for something other than the invoice
+function priceForm(p){
+  dialog(`<h2>تغيير سعر «${esc(p.name)}»</h2><div class="amount"><span>السعر الحالي${p.unit === 'kg' ? ' للكيلو' : ''}</span><span class="num">${money(p.price)}</span></div>
+    <div class="fld"><label for="npv">السعر الجديد</label><input class="bigin" id="npv" inputmode="decimal" autocomplete="off"></div>
+    <div class="fld"><label for="npp">كلمة مرور تغيير السعر</label><input id="npp" type="password" autocomplete="off" dir="ltr" style="text-align:left"></div>
+    <div class="muted" style="font-size:.9rem">السعر الجديد يسري على كل الفروع من الفاتورة التالية، ويُسجَّل باسمك.</div><div class="err" id="npe" hidden></div>
+    <div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes">حفظ السعر</button></div>`);
+  const go = async () => { const er = $('#npe'), v = Number(digits($('#npv').value).replace(',', '.')); er.hidden = true;
+    if (!(v > 0)) { er.textContent = 'اكتب السعر الجديد'; er.hidden = false; return; } if (!$('#npp').value) { er.textContent = 'اكتب كلمة المرور'; er.hidden = false; return; }
+    $('#dYes').disabled = true;
+    try { const r = await rpc('pos_set_price', {p_token: S.token, p_product: p.id, p_price: v, p_pass: $('#npp').value}); closeDlg(); await loadCatalog(true); toast(`سعر «${r.name}» صار ${money(r.price)} (كان ${money(r.old)})`); }
+    catch (e) { if (e.ended) return; er.textContent = e.message; er.hidden = false; $('#npp').value = ''; if ($('#dYes')) $('#dYes').disabled = false; } };
+  $('#dNo').onclick = closeDlg; $('#dYes').onclick = go; $('#npv').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#npp').focus(); } else if (e.key === 'Escape') closeDlg(); };
+  $('#npp').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') closeDlg(); }; $('#npv').focus();
+}
+function closeDlg(){ pickFor = null; $('#dlg').innerHTML = ''; const s = $('#scan'); if (s) s.focus(); }
 const padHold = d => d.querySelector('.keys').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
 function confirmBox(text, yes, fn){
   const d = dialog(`<h2>${esc(text)}</h2><div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes">${esc(yes)}</button></div>`);
@@ -715,17 +731,24 @@ function returnFlow(){
   if ($('#dlg').innerHTML) return;
   if (cart.length) { toast('أنهِ الفاتورة الحالية أو علّقها قبل المرتجع', true); return; }
   dialog(`<h2>مرتجع فاتورة</h2><div class="hbar"><input id="rq" inputmode="numeric" autocomplete="off" placeholder="رقم الفاتورة" style="flex:1;min-width:150px;direction:ltr;text-align:left"><button type="button" class="btn1" id="rFind" style="min-height:52px;padding:0 22px">بحث</button></div>
-    <div id="rb" class="muted">اكتب رقم الفاتورة المطبوع على الفاتورة ثم «بحث».</div>
+    <div id="rb" class="muted">جارٍ تحميل فواتير اليوم…</div>
     <div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`, 'wide');
   $('#dNo').onclick = closeDlg;
   const find = async () => { const q = digits($('#rq').value), box = $('#rb'); if (q.length < 2) { box.textContent = 'اكتب رقمين على الأقل من رقم الفاتورة.'; return; }
     box.className = 'muted'; box.textContent = 'جارٍ البحث…';
     try { const r = await rpc('pos_find_sale', {p_token: S.token, p_q: q}), list = (r.sales || []).filter(x => x.kind !== 'return'); if (!$('#rb')) return;
       if (!list.length) { box.textContent = 'لا فاتورة بيع بهذا الرقم في هذا الفرع.'; return; }
-      if (list.length === 1) return returnForm(list[0]);
-      box.className = ''; box.innerHTML = `<table class="hist"><thead><tr><th>الرقم</th><th>التاريخ</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num">${esc(s.number)}</td><td class="num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td class="num"><b>${money(s.total)}</b></td><td><button type="button" class="btn1" style="min-height:46px;padding:0 18px" data-i="${i}">اختيار</button></td></tr>`).join('')}</tbody></table>`;
-      box.onclick = e => { const b = e.target.closest('[data-i]'); if (b) returnForm(list[b.dataset.i]); };
+      show(list, '');
     } catch (e) { const b2 = $('#rb'); if (b2 && !e.ended) b2.textContent = e.message; } };
+  // each invoice with its lines, so the right one is recognised before it is opened
+  const show = (list, head) => { const box = $('#rb'); if (!box) return; box.className = '';
+    box.innerHTML = (head ? `<b>${head}</b>` : '') + `<div style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin-top:6px">${list.map((s, i) => { const done = s.lines.every(l => Number(l.qty) - Number(l.returned || 0) <= 0.0005);
+      return `<div class="box" style="padding:10px 12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="num">${esc(s.number)}</b><span class="muted num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</span><span class="muted">${Number(s.pay_card) > 0 ? 'فيزا' : 'نقدي'} · ${esc(s.cashier)}</span><span style="flex:1"></span><b class="num">${money(s.total)}</b>
+        ${done ? '<span class="muted">أُرجعت كلها</span>' : `<button type="button" class="btn1" style="min-height:46px;padding:0 18px" data-i="${i}">اختيار</button>`}</div>
+        <div class="muted" style="font-size:.9rem">${s.lines.map(l => `${esc(l.name)} <span class="num">${qtyText(l.qty, l.unit)}</span>${Number(l.returned) ? ` <span style="color:var(--bad)">(رجع ${r3(l.returned)})</span>` : ''}`).join(' · ')}</div></div>`; }).join('')}</div>`;
+    box.onclick = e => { const b = e.target.closest('[data-i]'); if (b) returnForm(list[b.dataset.i]); }; };
+  rpc('pos_sales', {p_token: S.token, p_day: null}).then(r => { const list = (r.sales || []).filter(x => x.kind !== 'return'); if (!$('#rb') || $('#rq').value.trim()) return;
+    if (list.length) show(list, 'فواتير اليوم — اختر الفاتورة، أو ابحث برقم فاتورة من يوم آخر'); else { $('#rb').textContent = 'لا فواتير اليوم. اكتب رقم الفاتورة ثم «بحث».'; } }).catch(e => { const b = $('#rb'); if (b && !e.ended) b.textContent = 'اكتب رقم الفاتورة ثم «بحث».'; });
   $('#rFind').onclick = find; $('#rq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); find(); } else if (e.key === 'Escape') closeDlg(); };
   $('#rq').focus();
 }
