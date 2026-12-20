@@ -251,7 +251,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.2',
+  VERSION: '2.3',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -433,7 +433,7 @@ async function closePos(){
   await flush();
   if (queue.length) { toast(`${queue.length} فاتورة لم تُرسل بعد — انتظر عودة الإنترنت قبل الإغلاق`, true); return; }
   let st; try { st = await rpc('pos_settlement', {p_token: S.token}); } catch (e) { if (!e.ended) toast(e.message, true); return; }
-  const rows = x => `<tr><td>عدد الفواتير</td><td class="num">${x.n}</td></tr><tr><td>نقدي <span class="muted">(${x.n_cash})</span></td><td class="num">${money(x.cash)}</td></tr><tr><td>فيزا <span class="muted">(${x.n_card})</span></td><td class="num">${money(x.card)}</td></tr><tr class="big"><td>إجمالي المبيعات</td><td class="num">${money(x.total)}</td></tr>`;
+  const rows = x => `<tr><td>عدد الفواتير</td><td class="num">${x.n}</td></tr><tr><td>نقدي <span class="muted">(${x.n_cash})</span></td><td class="num">${money(x.cash)}</td></tr><tr><td>فيزا <span class="muted">(${x.n_card})</span></td><td class="num">${money(x.card)}</td></tr>${Number(x.n_ret) ? `<tr><td>مرتجعات <span class="muted">(${x.n_ret})</span></td><td class="num">−${money(x.ret)}</td></tr>` : ''}<tr class="big"><td>${Number(x.n_ret) ? 'صافي المبيعات' : 'إجمالي المبيعات'}</td><td class="num">${money(x.total)}</td></tr>`;
   const card = Number(st.card) > 0; let photo = null;
   dialog(`<h2>إغلاق نقطة البيع</h2><div class="info"><span>الفرع</span><b>${esc(st.branch)}</b><span>الموظف</span><b>${esc(st.cashier)}</b><span>تاريخ المبيعات</span><b class="num">${dmy(st.day)}</b></div>
     <table class="settle">${rows(st)}</table>
@@ -466,7 +466,7 @@ function printSettlement(x){
     <tr><td>الفتح</td><td class="l">${tm(x.opened_at)}</td></tr><tr><td>الإغلاق</td><td class="l">${tm(x.closed_at)}</td></tr>
     ${x.first ? `<tr><td>من فاتورة</td><td class="l">${esc(x.first)}</td></tr><tr><td>إلى فاتورة</td><td class="l">${esc(x.last)}</td></tr>` : ''}</table><hr>
     <table><tr><td>عدد الفواتير</td><td class="l">${x.n}</td></tr><tr><td>نقدي (${x.n_cash})</td><td class="l">${money(x.cash)}</td></tr><tr><td>فيزا (${x.n_card})</td><td class="l">${money(x.card)}</td></tr>
-    ${Number(x.tax) ? `<tr><td>منها ضريبة المبيعات</td><td class="l">${money(x.tax)}</td></tr>` : ''}<tr class="tot"><td>إجمالي المبيعات</td><td class="l">${money(x.total)} JD</td></tr></table><hr>
+    ${Number(x.tax) ? `<tr><td>منها ضريبة المبيعات</td><td class="l">${money(x.tax)}</td></tr>` : ''}${Number(x.n_ret) ? `<tr><td>مرتجعات (${x.n_ret})</td><td class="l">-${money(x.ret)}</td></tr>` : ''}<tr class="tot"><td>${Number(x.n_ret) ? 'صافي المبيعات' : 'إجمالي المبيعات'}</td><td class="l">${money(x.total)} JD</td></tr></table><hr>
     <table>${x.handed != null ? `<tr><td>سُلّم الصندوق إلى</td><td class="l" style="direction:rtl">${esc(x.handed_to)}</td></tr><tr><td>النقد المسلَّم</td><td class="l">${money(x.handed)}</td></tr>` : `<tr><td>نقد بعهدة الموظف</td><td class="l">${money(x.balance)}</td></tr>`}
     ${Number(x.card) ? `<tr><td>تسوية الفيزا</td><td class="l" style="direction:rtl">${x.visa_photo_id ? 'مصوّرة' : 'الصورة لاحقاً'}</td></tr>` : ''}
     <tr><td>توقيع الموظف</td><td class="l">____________</td></tr><tr><td>توقيع المستلم</td><td class="l">____________</td></tr></table>`;
@@ -529,7 +529,7 @@ function shell(){
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
-  $('#bReturn').onclick = () => soon('مرتجع فاتورة', ['اختيار الفاتورة برقمها أو بمسح الباركود المطبوع عليها', 'تحديد الأصناف والكميات المرتجعة (لا تزيد عن المباع)', 'إرجاع المبلغ نقداً أو على الفيزا وطباعة إشعار المرتجع', 'يُرسل المرتجع إلى نظام الفوترة مرتبطاً بالفاتورة الأصلية']);
+  $('#bReturn').onclick = returnFlow;
   sel = null; renderHeld(); applyKeys(); renderCart(); tick(); renderQueue(); sc.focus();
 }
 function setActive(a){ active = a; $('#scan').classList.toggle('on', a === 'scan'); $('#qty').classList.toggle('on', a === 'qty'); }
@@ -693,6 +693,7 @@ function qrSvg(t){
   try { if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'L'); q.addData(t); q.make(); return q.createSvgTag({cellSize: 2, margin: 2, scalable: true}); } catch (e) { return ''; }
 }
 function printReceipt(s){
+  if (s.kind === 'return') return printReturn(s);
   const ev = s.einv || null, qr = ev && ev.qr ? qrSvg(ev.qr) : '';
   const at = new Date(s.at), change = s.cash_given != null ? r3(s.cash_given - s.pay_cash) : 0;
   $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(s.branch)} · هاتف ${Config.PHONE}</div>${ev && ev.tin ? `<div>الرقم الضريبي ${esc(ev.tin)}</div>` : ''}</div><hr>
@@ -704,6 +705,76 @@ function printReceipt(s){
     ${Number(s.pay_cash) ? `<tr><td>نقدي</td><td class="l">${money(s.pay_cash)}</td></tr>` : ''}${Number(s.pay_card) ? `<tr><td>فيزا</td><td class="l">${money(s.pay_card)}</td></tr>` : ''}
     ${change > 0 ? `<tr><td>المستلم</td><td class="l">${money(s.cash_given)}</td></tr><tr><td>الباقي</td><td class="l">${money(change)}</td></tr>` : ''}</table><hr>
     ${qr ? `<div class="c qr">${qr}<div>فاتورة ضريبية · نظام الفوترة الوطني</div></div><hr>` : (ev && ev.status !== 'sent' ? `<div class="c">الفاتورة الضريبية قيد الإرسال — أعد طباعتها من «الفواتير» ليظهر الرمز</div><hr>` : (ev ? `<div class="c">فاتورة ضريبية مُدخلة في نظام الفوترة الوطني</div><hr>` : ''))}
+    <div class="c">شكراً لزيارتكم</div>`;
+  if (store.get('pos_print', true)) setTimeout(() => { try { window.print(); } catch(e){} }, 60);
+}
+// ---------------------------------------------------------------- return of a saved invoice
+// The invoice is found by its number; each line shows what is left to return; a reason is required; the refund is cash or card.
+const RET_WHY = ['طلب العميل', 'صنف تالف', 'خطأ في الوزن', 'خطأ في الصنف'];
+function returnFlow(){
+  if ($('#dlg').innerHTML) return;
+  if (cart.length) { toast('أنهِ الفاتورة الحالية أو علّقها قبل المرتجع', true); return; }
+  dialog(`<h2>مرتجع فاتورة</h2><div class="hbar"><input id="rq" inputmode="numeric" autocomplete="off" placeholder="رقم الفاتورة" style="flex:1;min-width:150px;direction:ltr;text-align:left"><button type="button" class="btn1" id="rFind" style="min-height:52px;padding:0 22px">بحث</button></div>
+    <div id="rb" class="muted">اكتب رقم الفاتورة المطبوع على الفاتورة ثم «بحث».</div>
+    <div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`, 'wide');
+  $('#dNo').onclick = closeDlg;
+  const find = async () => { const q = digits($('#rq').value), box = $('#rb'); if (q.length < 2) { box.textContent = 'اكتب رقمين على الأقل من رقم الفاتورة.'; return; }
+    box.className = 'muted'; box.textContent = 'جارٍ البحث…';
+    try { const r = await rpc('pos_find_sale', {p_token: S.token, p_q: q}), list = (r.sales || []).filter(x => x.kind !== 'return'); if (!$('#rb')) return;
+      if (!list.length) { box.textContent = 'لا فاتورة بيع بهذا الرقم في هذا الفرع.'; return; }
+      if (list.length === 1) return returnForm(list[0]);
+      box.className = ''; box.innerHTML = `<table class="hist"><thead><tr><th>الرقم</th><th>التاريخ</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num">${esc(s.number)}</td><td class="num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td class="num"><b>${money(s.total)}</b></td><td><button type="button" class="btn1" style="min-height:46px;padding:0 18px" data-i="${i}">اختيار</button></td></tr>`).join('')}</tbody></table>`;
+      box.onclick = e => { const b = e.target.closest('[data-i]'); if (b) returnForm(list[b.dataset.i]); };
+    } catch (e) { const b2 = $('#rb'); if (b2 && !e.ended) b2.textContent = e.message; } };
+  $('#rFind').onclick = find; $('#rq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); find(); } else if (e.key === 'Escape') closeDlg(); };
+  $('#rq').focus();
+}
+function returnForm(s){
+  const left = l => r3(Number(l.qty) - Number(l.returned || 0)), lines = s.lines.filter(l => left(l) > 0);
+  if (!lines.length) { dialog(`<h2>الفاتورة ${esc(s.number)}</h2><div class="soon">أُرجعت كل أصناف هذه الفاتورة سابقاً.</div><div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`); $('#dNo').onclick = closeDlg; return; }
+  let pay = Number(s.pay_card) > 0 ? 'card' : 'cash';
+  dialog(`<h2>مرتجع الفاتورة <span class="num">${esc(s.number)}</span></h2><div class="muted" style="font-size:.92rem"><span class="num">${dmy(s.day)}</span> · ${esc(s.cashier)} · دُفعت ${Number(s.pay_card) > 0 ? 'فيزا' : 'نقداً'} · اكتب الكمية المرتجعة لكل صنف يرجع.</div>
+    <table class="hist"><thead><tr><th>الصنف</th><th>المباع</th><th>الباقي للإرجاع</th><th>المرتجع الآن</th><th>المبلغ</th></tr></thead><tbody>
+    ${lines.map(l => `<tr><td>${esc(l.name)}</td><td class="num">${qtyText(l.qty, l.unit)}</td><td class="num">${qtyText(left(l), l.unit)}</td>
+      <td><input class="rqty" data-l="${l.line_no}" inputmode="decimal" autocomplete="off" aria-label="المرتجع من ${esc(l.name)}" style="width:110px;height:50px;font-size:1.15rem;text-align:center;direction:ltr;border:2px solid var(--line);border-radius:8px"></td><td class="num" data-a="${l.line_no}">—</td></tr>`).join('')}</tbody></table>
+    <button type="button" class="link-btn" id="rAll" style="align-self:flex-start">إرجاع كل الباقي من الفاتورة</button>
+    <div class="fld"><label for="rWhy">سبب الإرجاع (إلزامي)</label><input id="rWhy" autocomplete="off" maxlength="120"></div>
+    <div class="chips">${RET_WHY.map(w => `<button type="button" class="chipb" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+    <div class="chips" id="rPay"><button type="button" class="chipb" data-pay="cash" aria-pressed="${pay === 'cash'}">إرجاع المبلغ نقداً</button><button type="button" class="chipb" data-pay="card" aria-pressed="${pay === 'card'}">إرجاعه على الفيزا</button></div>
+    <div class="amount short"><span>المبلغ المرتجع للعميل</span><span class="num" id="rTot">0.00</span></div>
+    <div class="err" id="rErr" hidden></div>
+    <div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes" disabled>حفظ المرتجع وطباعته</button></div>`, 'wide');
+  const d = $('#dlg .dlg'), val = i => { const v = Number(digits(i.value).replace(',', '.')); return isFinite(v) && v > 0 ? r3(v) : 0; };
+  // the money of a line follows its quantity; the whole of what is left gives back exactly what is left of its money
+  const amt = (l, q) => q <= 0 ? 0 : Math.abs(q - left(l)) < 0.0005 && !Number(l.returned) ? Number(l.total) : r3(Number(l.total) * q / Number(l.qty));
+  const picked = () => lines.map(l => ({l, q: val(d.querySelector(`.rqty[data-l="${l.line_no}"]`))})).filter(x => x.q > 0);
+  const upd = () => { let t = 0, bad = false;
+    lines.forEach(l => { const q = val(d.querySelector(`.rqty[data-l="${l.line_no}"]`)), over = q > left(l) + 0.0005 || (l.unit !== 'kg' && q !== Math.trunc(q)); if (over) bad = true;
+      d.querySelector(`[data-a="${l.line_no}"]`).textContent = q ? (over ? 'أكثر من الباقي' : money(amt(l, q))) : '—'; if (!over) t += amt(l, q); });
+    $('#rTot').textContent = money(t); $('#dYes').disabled = bad || !(t > 0) || $('#rWhy').value.trim().length < 3; };
+  d.addEventListener('input', upd);
+  $('#rAll').onclick = () => { lines.forEach(l => { d.querySelector(`.rqty[data-l="${l.line_no}"]`).value = left(l); }); upd(); $('#rWhy').focus(); };
+  d.querySelectorAll('[data-why]').forEach(b => b.onclick = () => { $('#rWhy').value = b.dataset.why; upd(); });
+  $('#rPay').onclick = e => { const b = e.target.closest('[data-pay]'); if (!b) return; pay = b.dataset.pay; $('#rPay').querySelectorAll('.chipb').forEach(c => c.setAttribute('aria-pressed', String(c === b))); };
+  $('#dNo').onclick = returnFlow0;
+  const cid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+  $('#dYes').onclick = async () => { const er = $('#rErr'), yes = $('#dYes'); er.hidden = true; yes.disabled = true; yes.textContent = 'جارٍ الحفظ…';
+    try { const r = await rpc('pos_save_return', {p_token: S.token, p: {client_id: cid, sale_id: s.id, reason: $('#rWhy').value.trim(), pay, lines: picked().map(x => ({line_no: x.l.line_no, qty: x.q}))}});
+      closeDlg(); printReceipt(r); toast(`حُفظ المرتجع ${r.number} · يُرجَع للعميل ${money(-r.total)} ${pay === 'card' ? 'على الفيزا' : 'نقداً'}`); }
+    catch (e) { if (e.ended) return; er.textContent = e.offline ? 'المرتجع يحتاج اتصالاً بالإنترنت — حاول بعد عودته' : e.message; er.hidden = false; yes.textContent = 'حفظ المرتجع وطباعته'; upd(); } };
+  d.querySelector('.rqty').focus();
+}
+function returnFlow0(){ $('#dlg').innerHTML = ''; returnFlow(); }
+function printReturn(s){
+  const ev = s.einv || null, qr = ev && ev.qr ? qrSvg(ev.qr) : '', at = new Date(s.at), card = Number(s.pay_card) !== 0;
+  $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(s.branch)} · هاتف ${Config.PHONE}</div>${ev && ev.tin ? `<div>الرقم الضريبي ${esc(ev.tin)}</div>` : ''}<h3 style="margin-top:6px">إشعار مرتجع</h3></div><hr>
+    <table><tr><td>رقم المرتجع</td><td class="l">${esc(s.number)}</td></tr><tr><td>عن الفاتورة</td><td class="l">${esc(s.ref_number || '')}</td></tr><tr><td>التاريخ</td><td class="l">${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td></tr><tr><td>الكاشير</td><td class="l" style="direction:rtl">${esc(s.cashier)}</td></tr><tr><td>السبب</td><td class="l" style="direction:rtl">${esc(s.note || '')}</td></tr></table><hr>
+    <table><tr><th>الصنف</th><th class="l">الكمية</th><th class="l">السعر</th><th class="l">المبلغ</th></tr>
+    ${s.lines.map(l => `<tr><td>${esc(l.name)}</td><td class="l">${r3(l.qty)}${l.unit === 'kg' ? ' kg' : ''}</td><td class="l">${money(l.price)}</td><td class="l">${money(l.total)}</td></tr>`).join('')}</table><hr>
+    <table><tr class="tot"><td>المبلغ المرتجع</td><td class="l">${money(Math.abs(s.total))} JD</td></tr>
+    ${Number(s.tax_total) ? `<tr><td>منه ضريبة المبيعات</td><td class="l">${money(Math.abs(s.tax_total))}</td></tr>` : ''}<tr><td>طريقة الإرجاع</td><td class="l" style="direction:rtl">${card ? 'على الفيزا' : 'نقداً'}</td></tr>
+    <tr><td>توقيع العميل</td><td class="l">____________</td></tr></table><hr>
+    ${qr ? `<div class="c qr">${qr}<div>إشعار مرتجع ضريبي · نظام الفوترة الوطني</div></div><hr>` : (ev && ev.status !== 'sent' ? `<div class="c">المرتجع الضريبي قيد الإرسال — أعد طباعته من «الفواتير» ليظهر الرمز</div><hr>` : '')}
     <div class="c">شكراً لزيارتكم</div>`;
   if (store.get('pos_print', true)) setTimeout(() => { try { window.print(); } catch(e){} }, 60);
 }
@@ -788,7 +859,7 @@ async function history(day){
       const q = $('#hq').value.trim(), r = q ? await rpc('pos_find_sale', {p_token: S.token, p_q: q}) : await rpc('pos_sales', {p_token: S.token, p_day: hd.value || today}), list = r.sales || []; if (!$('#hb')) return;
       const sum = k => r3(list.reduce((a, s) => a + Number(s[k]), 0));
       box.className = ''; box.innerHTML = list.length ? `<div class="amount" style="margin-bottom:10px"><span>${list.length} فاتورة · نقدي <span class="num">${money(sum('pay_cash'))}</span> · فيزا <span class="num">${money(sum('pay_card'))}</span></span><span class="num">${money(sum('total'))}</span></div>
-        <table class="hist"><thead><tr><th>الرقم</th><th>${q ? 'التاريخ' : 'الوقت'}</th><th>الكاشير</th><th>الدفع</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num">${esc(s.number)}</td><td class="num">${q ? dmy(s.day) + ' ' : ''}${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td>${esc(s.cashier)}</td><td>${Number(s.pay_card) ? 'فيزا' : 'نقدي'}</td><td class="num"><b>${money(s.total)}</b></td>
+        <table class="hist"><thead><tr><th>الرقم</th><th>${q ? 'التاريخ' : 'الوقت'}</th><th>الكاشير</th><th>الدفع</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num">${esc(s.number)}</td><td class="num">${q ? dmy(s.day) + ' ' : ''}${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td>${esc(s.cashier)}</td><td>${s.kind === 'return' ? '<b style="color:var(--bad)">مرتجع</b> ' : ''}${Number(s.pay_card) ? 'فيزا' : 'نقدي'}</td><td class="num"><b>${money(s.total)}</b></td>
           <td style="white-space:nowrap"><button type="button" class="btn2" style="min-height:46px;padding:0 14px" data-see="${i}">عرض</button> <button type="button" class="btn2" style="min-height:46px;padding:0 14px" data-i="${i}">طباعة</button></td></tr>
           <tr class="hrow" id="hr${i}" hidden><td colspan="6">${s.lines.map(l => `${esc(l.name)} · <span class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''} × ${money(l.price)} = ${money(l.total)}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table>`
         : `<div class="muted">${q ? 'لا فاتورة بهذا الرقم في هذا الفرع.' : 'لا فواتير في هذا اليوم.'}</div>`;
