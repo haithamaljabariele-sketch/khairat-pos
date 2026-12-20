@@ -251,7 +251,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.4',
+  VERSION: '2.5',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -525,7 +525,7 @@ function shell(){
   $('#pCash').onclick = () => pay('cash'); $('#pCard').onclick = () => pay('card');
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
   $('#bOut').onclick = closePos;
-  $('#bRef').onclick = () => loadCatalog();
+  $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
@@ -905,6 +905,12 @@ async function start(){
   const saved = store.get('pos_cart', []); cart = saved.map(x => ({p: CAT.products.find(p => p.id === x.id), qty: x.qty, barcode: x.barcode, fixed: x.fixed ?? null})).filter(l => l.p);
   shell(); flush();
 }
+// a till left open for days would stay on the page it loaded: it looks for a newer cashier and loads it when no invoice is open
+async function checkVersion(){
+  try { const base = location.href.split(/[?#]/)[0], t = await (await fetch(base, {cache: 'no-store'})).text(), m = /VERSION: '([0-9.]+)'/.exec(t);
+    if (m && m[1] !== Config.VERSION && !cart.length && !$('#dlg').innerHTML && !saving) location.replace(base + '?v=' + m[1]); } catch (e) {}
+}
+setInterval(checkVersion, 5 * 60000); setTimeout(checkVersion, 4000);
 window.__pos = { get cart(){ return cart; }, get queue(){ return queue; } };
 start();
 })();
