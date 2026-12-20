@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid v
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.8';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.9';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -115,12 +115,40 @@ const under = id => { const o = [Number(id)]; for (let i = 0; i < o.length; i++)
 const pById = id => H.products.find(p => p.id == id), unit = p => p.unit === 'kg' ? 'كغم' : 'قطعة';
 // products laid out by the tree: main group, then company
 const tree = () => roots().map(r => ({name: r.name, parts: [{name: '', items: H.products.filter(p => p.group_id === r.id)}, ...kids(r.id).map(k => ({name: k.name, items: H.products.filter(p => under(k.id).includes(p.group_id))}))].filter(x => x.items.length)})).filter(r => r.parts.length);
-const IC = {purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', visa:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', cash:'<path d="M3 10l9-6 9 6M5 10v8M19 10v8M3 20h18M9 13v4M15 13v4"/>', diffs:'<path d="M12 4v16M5 8l-2 6h6zM19 8l-2 6h6zM5 8h14M8 20h8"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
+const IC = {prods:'<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>', mday:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 9h6M9 13h6"/>', purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', visa:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', cash:'<path d="M3 10l9-6 9 6M5 10v8M19 10v8M3 20h18M9 13v4M15 13v4"/>', diffs:'<path d="M12 4v16M5 8l-2 6h6zM19 8l-2 6h6zM5 8h14M8 20h8"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
 const ico = (k, sm) => `<svg class="ico${sm ? ' sm' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 let W = null, TD = null;
 // weekly and monthly counts are required: Friday evening for the week, the last day for the month
 const KN = {day_start: 'يومي — بداية اليوم', day_end: 'يومي — نهاية اليوم', weekly: 'أسبوعي', monthly: 'شهري'};
 const enDate = s => { const d = new Date(String(s).slice(0, 10) + 'T12:00:00'); return d.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}); };
+// the branches manager sees what waits for him: products to accept, and today's returns and price changes
+const mgrCard = () => { if (!TD || !TD.is_manager) return ''; const np = Number(TD.products_pending) || 0, nr = Number(TD.returns_today) || 0, nc = Number(TD.prices_today) || 0;
+  return `<div class="tiles" id="mgrT" style="margin-bottom:10px">${`<button class="tile${np ? ' need' : ''}" type="button" data-go="prods">${np ? `<i class="badge">${np}</i>` : ''}<span>${ico('prods')}</span>أصناف بانتظار القبول</button>`}${`<button class="tile${nr + nc ? ' need' : ''}" type="button" data-go="mday">${nr + nc ? `<i class="badge">${nr + nc}</i>` : ''}<span>${ico('mday')}</span>مرتجعات وتغيير أسعار اليوم</button>`}</div>`; };
+async function prods(){
+  page('أصناف بانتظار القبول', '<p class="muted">جارٍ التحميل…</p>', true);
+  const tax = p => p.tax_kind === 'taxed' ? `خاضع ${Number(p.tax_rate)}%` : p.tax_kind === 'zero' ? 'نسبة صفر' : 'معفى';
+  const draw = L => { $('.wrap').innerHTML = L.length ? L.map(p => `<div class="card"><div class="row" style="border:none;padding:0 0 6px"><b style="font-size:1.1rem">${esc(p.name)}</b><span class="num" style="font-weight:600">${money(p.price)}${p.unit === 'kg' ? ' / كغم' : ''}</span></div>
+      <div class="row"><span class="muted">المجموعة</span><span>${esc([p.parent, p.group].filter(Boolean).join(' ← ') || '—')}</span></div>
+      <div class="row"><span class="muted">الوحدة</span><span>${p.unit === 'kg' ? 'بالكيلو' : 'بالقطعة'}${p.weighted ? ' · يوزن على الميزان' : ''}</span></div>
+      <div class="row"><span class="muted">الضريبة</span><span>${tax(p)}</span></div>
+      <div class="row"><span class="muted">الباركود</span><span class="num">${(p.barcodes || []).map(esc).join(' · ') || '—'}${p.scale_code ? ' · رقم الميزان ' + esc(p.scale_code) : ''}</span></div>
+      <div class="row"><span class="muted">أضافه</span><span>${esc(p.created_by || p.updated_by || '—')} · <span class="num">${enDate(p.created_at)}</span></span></div>
+      ${p.note ? `<div class="row"><span class="muted">ملاحظة</span><span>${esc(p.note)}</span></div>` : ''}
+      <button class="btn" type="button" data-acc="${p.id}" style="margin-top:10px">قبول الصنف — يظهر عند الكاشير</button></div>`).join('') : '<div class="card muted">لا أصناف بانتظار القبول.</div>'; };
+  try { draw(await T('m_products_pending')); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  $('.wrap').onclick = async e => { const b = e.target.closest('[data-acc]'); if (!b) return; b.disabled = true;
+    try { draw(await rpc('m_accept_product', {p_token: S.token, p_id: Number(b.dataset.acc)})); toast('قُبل الصنف — يظهر عند الكاشير بعد «تحديث»'); } catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } };
+}
+async function mday(){
+  page('مرتجعات وتغيير أسعار اليوم', '<p class="muted">جارٍ التحميل…</p>', true);
+  let D; try { D = await T('m_manager_day'); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+  const tm = t => new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+  $('.wrap').innerHTML = `<div class="gh">المرتجعات (${D.returns.length})</div>${D.returns.length ? D.returns.map(r => `<div class="card"><div class="row" style="border:none;padding:0 0 4px"><b>${esc(r.branch)} · ${esc(r.cashier)}</b><span class="num" style="font-weight:600">${money(r.total)}</span></div>
+      <div class="muted" style="font-size:.9rem"><span class="num">${esc(r.number)}</span> عن <span class="num">${esc(r.ref)}</span> · <span class="num">${tm(r.at)}</span></div>
+      <div style="margin-top:4px">السبب: ${esc(r.reason || '—')}</div><div class="muted" style="font-size:.9rem">${(r.lines || []).map(l => `${esc(l.name)} ${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''}`).join(' · ')}</div></div>`).join('') : '<div class="card muted">لا مرتجعات اليوم.</div>'}
+    <div class="gh">تغيير الأسعار من الكاشير (${D.prices.length})</div>${D.prices.length ? D.prices.map(c => `<div class="card"><div class="row" style="border:none;padding:0"><b>${esc(c.name)}</b><span class="num">${money(c.old)} ← <b>${money(c.new)}</b></span></div>
+      <div class="muted" style="font-size:.9rem">${esc(c.by || '—')} · ${esc(c.branch || '')} · <span class="num">${tm(c.at)}</span></div></div>`).join('') : '<div class="card muted">لا تغيير أسعار اليوم.</div>'}`;
+}
 const dueCard = () => { const du = (TD && TD.count_due) || []; if (!du.length) return '';
   return `<button type="button" class="card" data-go="count" style="display:block;width:100%;text-align:start;border:1.5px solid var(--warn);color:var(--ink)">${du.map(x => `<div><b>جرد ${KN[x.kind]} مطلوب</b> <small class="muted">${x.kind === 'weekly' ? 'أسبوع الجمعة' : 'نهاية شهر'} ${enDate(x.end)}${x.late ? ' — متأخر' : ' — اليوم'}</small></div>`).join('')}</button>`; };
 async function home(){
@@ -128,10 +156,11 @@ async function home(){
   try { TD = await T('m_todo'); H.balance = TD.balance; inbox = Number(TD.transfers_in); } catch (e) { if (e.ended) return; TD = null; }
   const tile = (id, ic, label, n) => `<button class="tile${n ? ' need' : ''}" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ico(id)}</span>${label}</button>`;
   page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">${TD && TD.is_manager ? 'ما استلمته من الفروع ولم تودعه بعد' : 'مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية'}</small>${TD && Number(TD.my_pending) > 0 ? `<small class="pend">منها ${money(TD.my_pending)} بانتظار ${TD.is_manager ? 'تأكيد المالك' : 'استلام المدير'}</small>` : ''}</span><span class="num">${money(H.balance)}</span></div>
-    ${dueCard()}
+    ${dueCard()}${mgrCard()}
     <div class="tiles">${tile('purchase', '🧾', 'مشتريات')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد', TD && TD.count_due ? TD.count_due.length : 0)}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${TD && Number(TD.visa) ? tile('visa', '', 'ورقة تسوية الفيزا', Number(TD.visa)) : ''}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
-  root.querySelector('.tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
+  root.querySelector('.tiles:not(#mgrT)').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
   const dc = root.querySelector('button.card[data-go]'); if (dc) dc.onclick = () => VIEWS.count();
+  const mt = root.querySelector('#mgrT'); if (mt) mt.onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
   attCard();
 }
 // ---- attendance: presence is proven at sign-in and again every two minutes while this page is open
@@ -362,7 +391,7 @@ async function visa(){
   $('.wrap').onchange = async e => { const i = e.target; if (!i.dataset || !i.dataset.vs || !i.files[0]) return; const lb = i.closest('label'); lb.style.opacity = '.6';
     try { const u = await shrink(i.files[0]); const r = await rpc('m_visa_photo', {p_token: S.token, p_shift: Number(i.dataset.vs), p_photo: u.split(',')[1]}); if (page.clean) page.clean(); toast('وصلت الصورة'); draw(r); } catch (x) { if (!x.ended) toast(x.message, true); lb.style.opacity = ''; } };
 }
-const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok, cash, diffs, visa};
+const VIEWS = {purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok, cash, diffs, visa, prods, mday};
 async function start(){
   if (!S) { login(); return; }
   root.innerHTML = '<div class="login"><div class="card" style="text-align:center">جارٍ التحميل…</div></div>';
