@@ -222,6 +222,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
   body>*:not(#receipt){display:none!important}
   #receipt{display:block;width:72mm;margin:0 auto;padding:3mm 0 6mm;color:#000;font-family:Tahoma,Arial,sans-serif;font-size:11.5px;line-height:1.45}
   #receipt .c{text-align:center}
+  #receipt .qr svg{width:44mm;height:44mm;display:block;margin:2mm auto 1mm}
   #receipt h3{margin:2px 0;font-size:14px}
   #receipt hr{border:none;border-top:1px dashed #000;margin:5px 0}
   #receipt table{width:100%;border-collapse:collapse}
@@ -250,7 +251,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.1',
+  VERSION: '2.2',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -674,13 +675,27 @@ async function finish(pm){
   } finally { saving = false; }
 }
 function done(sale, offline){
-  cart = []; sel = null; closeDlg(); deselect(); renderCart(); printReceipt(sale);
+  cart = []; sel = null; closeDlg(); deselect(); renderCart();
+  // the tax QR comes back from the national e-invoicing system a moment after the sale is saved: wait for it briefly, then print
+  if (!offline && sale.einv && sale.einv.status === 'pending' && !sale.einv.qr) waitQr(sale).then(printReceipt); else printReceipt(sale);
   const change = sale.cash_given != null ? r3(sale.cash_given - sale.pay_cash) : 0;
   toast(offline ? 'لا إنترنت — حُفظت الفاتورة على الجهاز وستُرسل تلقائياً' : `حُفظت ${sale.number}` + (change > 0 ? ` · الباقي ${money(change)}` : ''), offline);
 }
+async function waitQr(sale){
+  for (const ms of [900, 1100, 1300, 1700]) {
+    await new Promise(r => setTimeout(r, ms));
+    try { const r = await rpc('pos_find_sale', {p_token: S.token, p_q: sale.number}), x = (r.sales || []).find(y => y.id === sale.id);
+      if (x && x.einv && (x.einv.qr || x.einv.status !== 'pending')) return x; } catch (e) { break; }
+  }
+  return sale;
+}
+function qrSvg(t){
+  try { if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'L'); q.addData(t); q.make(); return q.createSvgTag({cellSize: 2, margin: 2, scalable: true}); } catch (e) { return ''; }
+}
 function printReceipt(s){
+  const ev = s.einv || null, qr = ev && ev.qr ? qrSvg(ev.qr) : '';
   const at = new Date(s.at), change = s.cash_given != null ? r3(s.cash_given - s.pay_cash) : 0;
-  $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(s.branch)} · هاتف ${Config.PHONE}</div></div><hr>
+  $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(s.branch)} · هاتف ${Config.PHONE}</div>${ev && ev.tin ? `<div>الرقم الضريبي ${esc(ev.tin)}</div>` : ''}</div><hr>
     <table><tr><td>رقم الفاتورة</td><td class="l">${esc(s.number || 'بانتظار الإرسال')}</td></tr><tr><td>التاريخ</td><td class="l">${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td></tr><tr><td>الكاشير</td><td class="l" style="direction:rtl">${esc(s.cashier)}</td></tr></table><hr>
     <table><tr><th>الصنف</th><th class="l">الكمية</th><th class="l">السعر</th><th class="l">المبلغ</th></tr>
     ${s.lines.map(l => `<tr><td>${esc(l.name)}</td><td class="l">${r3(l.qty)}${l.unit === 'kg' ? ' kg' : ''}</td><td class="l">${money(l.price)}</td><td class="l">${money(l.total)}</td></tr>`).join('')}</table><hr>
@@ -688,6 +703,7 @@ function printReceipt(s){
     ${Number(s.tax_total) ? `<tr><td>منها ضريبة المبيعات</td><td class="l">${money(s.tax_total)}</td></tr>` : ''}
     ${Number(s.pay_cash) ? `<tr><td>نقدي</td><td class="l">${money(s.pay_cash)}</td></tr>` : ''}${Number(s.pay_card) ? `<tr><td>فيزا</td><td class="l">${money(s.pay_card)}</td></tr>` : ''}
     ${change > 0 ? `<tr><td>المستلم</td><td class="l">${money(s.cash_given)}</td></tr><tr><td>الباقي</td><td class="l">${money(change)}</td></tr>` : ''}</table><hr>
+    ${qr ? `<div class="c qr">${qr}<div>فاتورة ضريبية · نظام الفوترة الوطني</div></div><hr>` : (ev && ev.status !== 'sent' ? `<div class="c">الفاتورة الضريبية قيد الإرسال — أعد طباعتها من «الفواتير» ليظهر الرمز</div><hr>` : (ev ? `<div class="c">فاتورة ضريبية مُدخلة في نظام الفوترة الوطني</div><hr>` : ''))}
     <div class="c">شكراً لزيارتكم</div>`;
   if (store.get('pos_print', true)) setTimeout(() => { try { window.print(); } catch(e){} }, 60);
 }
