@@ -251,7 +251,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.5',
+  VERSION: '2.6',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -732,7 +732,7 @@ function returnFlow(){
 function returnForm(s){
   const left = l => r3(Number(l.qty) - Number(l.returned || 0)), lines = s.lines.filter(l => left(l) > 0);
   if (!lines.length) { dialog(`<h2>الفاتورة ${esc(s.number)}</h2><div class="soon">أُرجعت كل أصناف هذه الفاتورة سابقاً.</div><div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`); $('#dNo').onclick = closeDlg; return; }
-  let pay = Number(s.pay_card) > 0 ? 'card' : 'cash';
+  const pay = 'cash';   // a return is always paid back in cash
   dialog(`<h2>مرتجع الفاتورة <span class="num">${esc(s.number)}</span></h2><div class="muted" style="font-size:.92rem"><span class="num">${dmy(s.day)}</span> · ${esc(s.cashier)} · دُفعت ${Number(s.pay_card) > 0 ? 'فيزا' : 'نقداً'} · اكتب الكمية المرتجعة لكل صنف يرجع.</div>
     <table class="hist"><thead><tr><th>الصنف</th><th>المباع</th><th>الباقي للإرجاع</th><th>المرتجع الآن</th><th>المبلغ</th></tr></thead><tbody>
     ${lines.map(l => `<tr><td>${esc(l.name)}</td><td class="num">${qtyText(l.qty, l.unit)}</td><td class="num">${qtyText(left(l), l.unit)}</td>
@@ -740,8 +740,7 @@ function returnForm(s){
     <button type="button" class="link-btn" id="rAll" style="align-self:flex-start">إرجاع كل الباقي من الفاتورة</button>
     <div class="fld"><label for="rWhy">سبب الإرجاع (إلزامي)</label><input id="rWhy" autocomplete="off" maxlength="120"></div>
     <div class="chips">${RET_WHY.map(w => `<button type="button" class="chipb" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-    <div class="chips" id="rPay"><button type="button" class="chipb" data-pay="cash" aria-pressed="${pay === 'cash'}">إرجاع المبلغ نقداً</button><button type="button" class="chipb" data-pay="card" aria-pressed="${pay === 'card'}">إرجاعه على الفيزا</button></div>
-    <div class="amount short"><span>المبلغ المرتجع للعميل</span><span class="num" id="rTot">0.00</span></div>
+    <div class="amount short"><span>يُرجَع للعميل نقداً</span><span class="num" id="rTot">0.00</span></div>
     <div class="err" id="rErr" hidden></div>
     <div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes" disabled>حفظ المرتجع وطباعته</button></div>`, 'wide');
   const d = $('#dlg .dlg'), val = i => { const v = Number(digits(i.value).replace(',', '.')); return isFinite(v) && v > 0 ? r3(v) : 0; };
@@ -755,12 +754,11 @@ function returnForm(s){
   d.addEventListener('input', upd);
   $('#rAll').onclick = () => { lines.forEach(l => { d.querySelector(`.rqty[data-l="${l.line_no}"]`).value = left(l); }); upd(); $('#rWhy').focus(); };
   d.querySelectorAll('[data-why]').forEach(b => b.onclick = () => { $('#rWhy').value = b.dataset.why; upd(); });
-  $('#rPay').onclick = e => { const b = e.target.closest('[data-pay]'); if (!b) return; pay = b.dataset.pay; $('#rPay').querySelectorAll('.chipb').forEach(c => c.setAttribute('aria-pressed', String(c === b))); };
   $('#dNo').onclick = returnFlow0;
   const cid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
   $('#dYes').onclick = async () => { const er = $('#rErr'), yes = $('#dYes'); er.hidden = true; yes.disabled = true; yes.textContent = 'جارٍ الحفظ…';
     try { const r = await rpc('pos_save_return', {p_token: S.token, p: {client_id: cid, sale_id: s.id, reason: $('#rWhy').value.trim(), pay, lines: picked().map(x => ({line_no: x.l.line_no, qty: x.q}))}});
-      closeDlg(); printReceipt(r); toast(`حُفظ المرتجع ${r.number} · يُرجَع للعميل ${money(-r.total)} ${pay === 'card' ? 'على الفيزا' : 'نقداً'}`); }
+      closeDlg(); printReceipt(r); toast(`حُفظ المرتجع ${r.number} · يُرجَع للعميل ${money(-r.total)} نقداً`); }
     catch (e) { if (e.ended) return; er.textContent = e.offline ? 'المرتجع يحتاج اتصالاً بالإنترنت — حاول بعد عودته' : e.message; er.hidden = false; yes.textContent = 'حفظ المرتجع وطباعته'; upd(); } };
   d.querySelector('.rqty').focus();
 }
