@@ -251,7 +251,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.7',
+  VERSION: '2.8',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -307,7 +307,7 @@ let cart = [];                                // [{p, qty, barcode}]
 let ui = { root: null, sub: null, q: '', hi: 0 };
 let queue = store.get('pos_queue', []);       // sales waiting for the internet
 let SHIFT = S && S.shift || null;             // the opening of the point of sale: {id, day, …}
-const KEY_DEFAULT = {cash: 'F2', card: 'F3', find: 'F4', qty: 'F6', receipts: 'F7', hold: 'F8', held: 'F9', del: 'F10', cancel: '', close: ''};
+const KEY_DEFAULT = {cash: 'F2', card: 'F3', find: 'F4', qty: 'F6', receipts: 'F7', hold: 'F8', held: 'F9', del: 'F10', cancel: '', close: '', drawer: 'Insert'};
 let KEYS = {...KEY_DEFAULT, ...store.get('pos_keys', {})};   // set from the dashboard
 const dmy = d => String(d || '').split('-').reverse().join('/');
 const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -474,7 +474,7 @@ function printSettlement(x){
 }
 // the keyboard keys chosen in the dashboard, shown on their buttons
 const ACTIONS = { cash: () => pay('cash'), card: () => pay('card'), find: () => openSearch(''), qty: () => { const q = $('#qty'); q.focus(); q.select(); }, receipts: () => history(),
-  hold: () => hold(), held: () => heldList(), cancel: () => $('#pClear').click(), close: () => closePos() };
+  hold: () => hold(), held: () => heldList(), cancel: () => $('#pClear').click(), close: () => closePos(), drawer: () => openDrawer() };
 function applyKeys(){ document.querySelectorAll('kbd[data-key]').forEach(k => { k.textContent = KEYS[k.dataset.key] || ''; }); }
 let sel = null;            // the line whose quantity is being typed
 let active = 'scan';       // the field the number pad types into: 'scan' or 'qty'
@@ -483,7 +483,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bPrice">تغيير سعر</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bPrice">تغيير سعر</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane bill" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -526,6 +526,7 @@ function shell(){
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
   $('#bOut').onclick = closePos;
   $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
+  $('#bDrawer').onclick = openDrawer;
   $('#bPrice').onclick = () => { if ($('#dlg').innerHTML) return; pickFor = priceForm; openSearch(''); };
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; pollTransfers();
@@ -693,12 +694,12 @@ async function finish(pm){
 function done(sale, offline){
   cart = []; sel = null; closeDlg(); deselect(); renderCart();
   // the tax QR comes back from the national e-invoicing system a moment after the sale is saved: wait for it briefly, then print
-  if (!offline && sale.einv && sale.einv.status === 'pending' && !sale.einv.qr) waitQr(sale).then(printReceipt); else printReceipt(sale);
+  if (!offline && sale.einv && sale.einv.status === 'pending' && !sale.einv.qr) { toast('بانتظار رمز الفوترة لطباعة الفاتورة…'); waitQr(sale).then(printReceipt); } else printReceipt(sale);
   const change = sale.cash_given != null ? r3(sale.cash_given - sale.pay_cash) : 0;
   toast(offline ? 'لا إنترنت — حُفظت الفاتورة على الجهاز وستُرسل تلقائياً' : `حُفظت ${sale.number}` + (change > 0 ? ` · الباقي ${money(change)}` : ''), offline);
 }
 async function waitQr(sale){
-  for (const ms of [900, 1100, 1300, 1700]) {
+  for (const ms of [1500, 1500, 1500, 1500, 2000, 2000, 2500, 2500, 2500, 2500]) {
     await new Promise(r => setTimeout(r, ms));
     try { const r = await rpc('pos_find_sale', {p_token: S.token, p_q: sale.number}), x = (r.sales || []).find(y => y.id === sale.id);
       if (x && x.einv && (x.einv.qr || x.einv.status !== 'pending')) return x; } catch (e) { break; }
@@ -781,11 +782,18 @@ function returnForm(s){
   const cid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
   $('#dYes').onclick = async () => { const er = $('#rErr'), yes = $('#dYes'); er.hidden = true; yes.disabled = true; yes.textContent = 'جارٍ الحفظ…';
     try { const r = await rpc('pos_save_return', {p_token: S.token, p: {client_id: cid, sale_id: s.id, reason: $('#rWhy').value.trim(), pay, lines: picked().map(x => ({line_no: x.l.line_no, qty: x.q}))}});
-      closeDlg(); printReceipt(r); toast(`حُفظ المرتجع ${r.number} · يُرجَع للعميل ${money(-r.total)} نقداً`); }
+      closeDlg(); if (r.einv && r.einv.status === 'pending' && !r.einv.qr) waitQr(r).then(printReceipt); else printReceipt(r); toast(`حُفظ المرتجع ${r.number} · يُرجَع للعميل ${money(-r.total)} نقداً`); }
     catch (e) { if (e.ended) return; er.textContent = e.offline ? 'المرتجع يحتاج اتصالاً بالإنترنت — حاول بعد عودته' : e.message; er.hidden = false; yes.textContent = 'حفظ المرتجع وطباعته'; upd(); } };
   d.querySelector('.rqty').focus();
 }
 function returnFlow0(){ $('#dlg').innerHTML = ''; returnFlow(); }
+// The cash drawer is wired to the receipt printer and opens when the printer prints (set in the printer's own settings).
+// Opening it without a sale prints one short line, so every opening leaves a trace on paper.
+function openDrawer(){
+  if ($('#dlg').innerHTML) return; const at = new Date();
+  $('#receipt').innerHTML = `<div class="c">فتح درج النقد · ${esc(S.user.name)} · ${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</div>`;
+  setTimeout(() => { try { window.print(); } catch (e) {} }, 60);
+}
 function printReturn(s){
   const ev = s.einv || null, qr = ev && ev.qr ? qrSvg(ev.qr) : '', at = new Date(s.at), card = Number(s.pay_card) !== 0;
   $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(s.branch)} · هاتف ${Config.PHONE}</div>${ev && ev.tin ? `<div>الرقم الضريبي ${esc(ev.tin)}</div>` : ''}<h3 style="margin-top:6px">إشعار مرتجع</h3></div><hr>
