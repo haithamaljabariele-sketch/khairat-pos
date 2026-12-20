@@ -251,7 +251,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.8',
+  VERSION: '2.9',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -714,7 +714,7 @@ function printReceipt(s){
   const ev = s.einv || null, qr = ev && ev.qr ? qrSvg(ev.qr) : '';
   const at = new Date(s.at), change = s.cash_given != null ? r3(s.cash_given - s.pay_cash) : 0;
   $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(s.branch)} · هاتف ${Config.PHONE}</div>${ev && ev.tin ? `<div>الرقم الضريبي ${esc(ev.tin)}</div>` : ''}</div><hr>
-    <table><tr><td>رقم الفاتورة</td><td class="l">${esc(s.number || 'بانتظار الإرسال')}</td></tr><tr><td>التاريخ</td><td class="l">${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td></tr><tr><td>الكاشير</td><td class="l" style="direction:rtl">${esc(s.cashier)}</td></tr></table><hr>
+    <table>${s.seq ? `<tr><td>رقم الإيصال</td><td class="l">${s.seq}</td></tr>` : ''}<tr><td>رقم الفاتورة</td><td class="l">${esc(s.number || 'بانتظار الإرسال')}</td></tr><tr><td>التاريخ</td><td class="l">${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td></tr><tr><td>الكاشير</td><td class="l" style="direction:rtl">${esc(s.cashier)}</td></tr></table><hr>
     <table><tr><th>الصنف</th><th class="l">الكمية</th><th class="l">السعر</th><th class="l">المبلغ</th></tr>
     ${s.lines.map(l => `<tr><td>${esc(l.name)}</td><td class="l">${r3(l.qty)}${l.unit === 'kg' ? ' kg' : ''}</td><td class="l">${money(l.price)}</td><td class="l">${money(l.total)}</td></tr>`).join('')}</table><hr>
     <table><tr class="tot"><td>الإجمالي</td><td class="l">${money(s.total)} JD</td></tr>
@@ -887,12 +887,22 @@ async function history(day){
     try {
       const q = $('#hq').value.trim(), r = q ? await rpc('pos_find_sale', {p_token: S.token, p_q: q}) : await rpc('pos_sales', {p_token: S.token, p_day: hd.value || today}), list = r.sales || []; if (!$('#hb')) return;
       const sum = k => r3(list.reduce((a, s) => a + Number(s[k]), 0));
-      box.className = ''; box.innerHTML = list.length ? `<div class="amount" style="margin-bottom:10px"><span>${list.length} فاتورة · نقدي <span class="num">${money(sum('pay_cash'))}</span> · فيزا <span class="num">${money(sum('pay_card'))}</span></span><span class="num">${money(sum('total'))}</span></div>
-        <table class="hist"><thead><tr><th>الرقم</th><th>${q ? 'التاريخ' : 'الوقت'}</th><th>الكاشير</th><th>الدفع</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num">${esc(s.number)}</td><td class="num">${q ? dmy(s.day) + ' ' : ''}${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td>${esc(s.cashier)}</td><td>${s.kind === 'return' ? '<b style="color:var(--bad)">مرتجع</b> ' : ''}${Number(s.pay_card) ? 'فيزا' : 'نقدي'}</td><td class="num"><b>${money(s.total)}</b></td>
+      box.className = ''; box.innerHTML = list.length ? `<div id="hv" class="box" style="margin-bottom:10px"></div><div class="amount" style="margin-bottom:10px"><span>${list.length} فاتورة · نقدي <span class="num">${money(sum('pay_cash'))}</span> · فيزا <span class="num">${money(sum('pay_card'))}</span></span><span class="num">${money(sum('total'))}</span></div>
+        <table class="hist"><thead><tr><th>الرقم</th><th>${q ? 'التاريخ' : 'الوقت'}</th><th>الكاشير</th><th>الدفع</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num">${s.seq ? '<b>' + s.seq + '</b> · ' : ''}${esc(s.number)}</td><td class="num">${q ? dmy(s.day) + ' ' : ''}${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td>${esc(s.cashier)}</td><td>${s.kind === 'return' ? '<b style="color:var(--bad)">مرتجع</b> ' : ''}${Number(s.pay_card) ? 'فيزا' : 'نقدي'}</td><td class="num"><b>${money(s.total)}</b></td>
           <td style="white-space:nowrap"><button type="button" class="btn2" style="min-height:46px;padding:0 14px" data-see="${i}">عرض</button> <button type="button" class="btn2" style="min-height:46px;padding:0 14px" data-i="${i}">طباعة</button></td></tr>
           <tr class="hrow" id="hr${i}" hidden><td colspan="6">${s.lines.map(l => `${esc(l.name)} · <span class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''} × ${money(l.price)} = ${money(l.total)}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table>`
         : `<div class="muted">${q ? 'لا فاتورة بهذا الرقم في هذا الفرع.' : 'لا فواتير في هذا اليوم.'}</div>`;
+      // one receipt at a time, the last one first; the arrows walk back and forth through the list
+      let hi = 0; const one = () => { const v = $('#hv'), s = list[hi]; if (!v || !s) return;
+        v.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn2" style="min-height:48px;padding:0 16px" data-hv="1" ${hi >= list.length - 1 ? 'disabled' : ''} aria-label="الإيصال السابق">→ السابق</button>
+            <b style="font-size:1.15rem">${s.seq ? 'إيصال <span class="num">' + s.seq + '</span>' : (s.kind === 'return' ? 'مرتجع' : 'إيصال')}</b><span class="muted num">${esc(s.number)}</span><span class="muted num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</span><span class="muted">${esc(s.cashier)} · ${s.kind === 'return' ? 'مرتجع' : Number(s.pay_card) ? 'فيزا' : 'نقدي'}</span>
+            <span style="flex:1"></span><b class="num" style="font-size:1.3rem">${money(s.total)}</b><button type="button" class="btn2" style="min-height:48px;padding:0 14px" data-hvp="1">طباعة</button>
+            <button type="button" class="btn2" style="min-height:48px;padding:0 16px" data-hv="-1" ${hi <= 0 ? 'disabled' : ''} aria-label="الإيصال التالي">التالي ←</button></div>
+          <div style="font-size:.95rem">${s.lines.map(l => `${esc(l.name)} · <span class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''} × ${money(l.price)} = ${money(l.total)}</span>`).join('<br>')}</div><div class="muted" style="font-size:.85rem">${hi + 1} من ${list.length}</div>`; };
+      one();
       box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.hv) { hi = Math.max(0, Math.min(list.length - 1, hi + Number(b.dataset.hv))); one(); return; }
+        if (b.dataset.hvp) { const keep = store.get('pos_print', true); store.set('pos_print', true); printReceipt(list[hi]); store.set('pos_print', keep); return; }
         if (b.dataset.see !== undefined) { const row = $('#hr' + b.dataset.see); row.hidden = !row.hidden; return; }
         if (b.dataset.i === undefined) return; const keep = store.get('pos_print', true); store.set('pos_print', true); printReceipt(list[b.dataset.i]); store.set('pos_print', keep); };
     } catch (e) { const b2 = $('#hb'); if (b2 && !e.ended) b2.textContent = e.message; }
