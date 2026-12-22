@@ -238,6 +238,13 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 .grand .num.bump{animation:bump var(--t2) var(--e)}
 .tile,.chipb,.tbtn,.btn2,.link-btn{transition:transform 100ms var(--e),background-color var(--t1) var(--e),border-color var(--t1) var(--e),color var(--t1) var(--e)}
 .fld input,.fld select,.hbar input{transition:border-color var(--t1) var(--e),box-shadow var(--t1) var(--e),background-color var(--t1) var(--e)}
+/* feel: a pressed button sinks and springs back; a good message gets its tick */
+@media (prefers-reduced-motion:no-preference){
+  button{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+  button:not(:disabled):active{transform:scale(.955);transition-duration:.06s}
+  .toast.ok::before{content:"✓";display:inline-grid;place-items:center;width:21px;height:21px;margin-inline-end:8px;border-radius:50%;background:var(--navy-d);color:var(--sun);font-size:.8rem;font-weight:700;vertical-align:-3px;animation:kxtick .42s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes kxtick{0%{transform:scale(0)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+}
 </style>
 </head>
 <body>
@@ -251,7 +258,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.10',
+  VERSION: '2.11',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -282,7 +289,7 @@ const qtyText = (q, unit) => unit === 'kg' ? r3(q).toFixed(3).replace(/0{1,2}$/,
 const norm = s => String(s ?? '').toLowerCase().replace(/[ً-ْـ\s]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 const digits = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').trim();
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
-function toast(t, bad){ const el = $('#toast'); el.textContent = t; el.className = 'toast' + (bad ? ' bad' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, bad ? 4500 : 2400); }
+function toast(t, bad){ const el = $('#toast'); el.textContent = t; el.className = 'toast' + (bad ? ' bad' : /^(تم|حُفظ|حُفظت|سُجّل|سُجّلت|أُضيف|اعتُمد|طُبع|أُرسل|سعر )/.test(String(t)) ? ' ok' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, bad ? 4500 : 2400); }
 function beep(ok){ try { const C = beep.c || (beep.c = new (window.AudioContext || window.webkitAudioContext)()); const o = C.createOscillator(), g = C.createGain(); o.frequency.value = ok ? 880 : 220; g.gain.value = .06; o.connect(g); g.connect(C.destination); o.start(); o.stop(C.currentTime + (ok ? .07 : .25)); } catch(e){} }
 
 // ---------------------------------------------------------------- database
@@ -548,13 +555,20 @@ function enterQty(){
     cart[sel].qty = q; cart[sel].fixed = null; deselect(); renderCart(); }
   sc.focus();        // with no line chosen, the quantity stays for the next product
 }
+/** the total rolls to its new value instead of jumping; the last frame is always the exact text */
+function rollTo(el, text){
+  const n = v => parseFloat(String(v).replace(/,/g, '')), to = n(text), from = n(el.dataset.v ?? el.textContent); el.dataset.v = text; cancelAnimationFrame(el._r);
+  if (!isFinite(to) || !isFinite(from) || matchMedia('(prefers-reduced-motion:reduce)').matches) { el.textContent = text; return; }
+  const t0 = performance.now(), step = now => { const k = Math.min(1, (now - t0) / 240), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? money(from + (to - from) * e) : text; if (k < 1) el._r = requestAnimationFrame(step); };
+  el._r = requestAnimationFrame(step);
+}
 function renderCart(flash){
   const box = $('#lines');
   box.innerHTML = cart.length ? cart.map((l, i) => `<div class="cols line${sel === i ? ' sel' : ''}${flash === i ? ' new' : ''}" data-i="${i}">
       <span class="ix num">${i + 1}</span><span class="nm">${esc(l.p.name)}</span><span class="qv num">${r3(l.qty)}${l.p.unit === 'kg' ? ' <small class="muted">كغم</small>' : ''}</span>
       <span class="num">${money(l.p.price)}</span><span class="tot num">${money(lineTotal(l))}</span><button type="button" class="rm" aria-label="حذف السطر">${ic('x')}</button></div>`).join('')
     : '<div class="empty-cart"><div><svg viewBox="0 0 150 96" aria-hidden="true"><g fill="#c3cbdb">' + [8,16,22,34,40,52,58,64,76,86,92,104,110,122,132,138].map((x, i) => `<rect x="${x}" y="14" width="${[4,2,6,2,8,2,2,6,4,2,6,2,6,4,2,4][i]}" height="68"/>`).join('') + '</g><rect class="beam" x="0" y="46" width="150" height="4" rx="2" fill="#f7d417"/></svg>امسح باركود الصنف<br><span style="font-size:.92rem">أو اضغط «بحث عن صنف»</span></div></div>';
-  { const g = $('#grand'), t = money(total()); if (g.textContent !== t) { g.textContent = t; g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } } $('#cnt').textContent = cart.length ? `${cart.length} سطر` : '';
+  { const g = $('#grand'), t = money(total()); if ((g.dataset.v ?? g.textContent) !== t) { rollTo(g, t); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } } $('#cnt').textContent = cart.length ? `${cart.length} سطر` : '';
   ['pCash','pCard'].forEach(id => $('#' + id).disabled = !cart.length);
   const el = box.children[flash !== undefined ? flash : sel !== null ? sel : -1]; if (el && el.scrollIntoView) el.scrollIntoView({block: 'nearest'});
   hint();
