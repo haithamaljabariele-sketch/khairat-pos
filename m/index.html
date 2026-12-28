@@ -70,7 +70,7 @@ button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid v
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.9';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.10';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -83,10 +83,13 @@ const store = { get(k, d){ try { const v = localStorage.getItem(k); return v ===
 function toast(t, bad){ const el = $('#toast'); el.textContent = t; el.className = 'toast' + (bad ? ' bad' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, bad ? 4500 : 2400); }
 let S = store.get('m_session', null), H = null;
 async function rpc(fn, args){
-  let res; try { res = await fetch(URL0 + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:KEY, Authorization:'Bearer ' + KEY, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})}); }
-  catch (e) { throw {message: 'لا يوجد اتصال بالإنترنت'}; }
-  const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
-  if (!res.ok) { const msg = String((j && (j.message || j.hint)) || t || res.statusText); if (/SESSION_ENDED/.test(msg)) { out(true); throw {message: 'انتهت الجلسة', ended: true}; } throw {message: msg}; }
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), args && args.p && args.p.photo ? 90000 : 30000);
+  let res; try { res = await fetch(URL0 + '/rest/v1/rpc/' + fn, {method:'POST', signal: ctl.signal, headers:{apikey:KEY, Authorization:'Bearer ' + KEY, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})}); }
+  catch (e) { clearTimeout(tm); throw {offline: true, message: ctl.signal.aborted ? 'الخادم لا يردّ الآن' : 'لا يوجد اتصال بالإنترنت'}; }
+  let t = ''; try { t = await res.text(); } catch (e) { throw {offline: true, message: 'الخادم لا يردّ الآن'}; } finally { clearTimeout(tm); } let j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
+  if (!res.ok) { const msg = String((j && (j.message || j.hint)) || t || res.statusText); if (/SESSION_ENDED/.test(msg)) { out(true); throw {message: 'انتهت الجلسة', ended: true}; }
+    if (res.status === 429 || res.status === 408 || (res.status >= 500 && !/^(XX|P0|2|F0|HV)/.test((j && j.code) || ''))) throw {offline: true, message: 'الخادم لا يردّ الآن'};
+    throw {message: msg}; }
   return j;
 }
 const T = (fn, extra) => rpc(fn, {p_token: S.token, ...(extra || {})}).then(r => { if (/save|declare|decide|receive|settle/.test(fn) && page.clean) page.clean(); return r; });
@@ -226,7 +229,11 @@ function picker(onPick){
 const photoBox = (id, label) => `<label class="btn2" style="display:flex;align-items:center;justify-content:center;gap:8px"><input type="file" id="${id}" accept="image/*" capture="environment" hidden>${ico('camera', 1)} ${label || 'تصوير الفاتورة'}</label><img class="pv" id="${id}v" alt="" hidden>`;
 function bindPhoto(id, set){ $('#' + id).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const u = await shrink(f); set(u.split(',')[1]); const v = $('#' + id + 'v'); v.src = u; v.hidden = false; } catch (x) { toast(x.message, true); } }; }
 async function send(btn, fn, payload, ok){ const er = $('#fe'); er.hidden = true; btn.disabled = true;
-  try { const r = await T(fn, {p: payload}); ok(r); } catch (e) { if (!e.ended) { er.textContent = e.message; er.hidden = false; } btn.disabled = false; } }
+  // no answer: sent again by itself. Every form carries its own number, so the office never records it twice
+  const waits = [2000, 4000, 8000, 15000], word = btn.textContent;
+  try { let r; for (let i = 0; ; i++) { try { r = await T(fn, {p: payload}); break; } catch (e) { if (!e.offline || i >= waits.length || !btn.isConnected) throw e; btn.textContent = 'لا ردّ — أحاول مرة أخرى…'; await new Promise(z => setTimeout(z, waits[i])); } }
+    btn.textContent = word; ok(r); }
+  catch (e) { btn.textContent = word; if (!e.ended) { er.textContent = e.offline ? e.message + ' — ما كتبته باقٍ. اضغط الزر مرة أخرى بعد لحظة، ولن يُسجَّل مرتين.' : e.message; er.hidden = false; } btn.disabled = false; } }
 // ---- purchases
 function purchase(){
   if (!H.suppliers.length) { page('مشتريات', '<div class="card">لا شركات مسجّلة بعد — تُضاف من لوحة الإدارة.</div>', true); return; }
