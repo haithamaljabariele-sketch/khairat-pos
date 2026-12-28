@@ -281,9 +281,9 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.16',
-  // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
-  SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
+  VERSION: '2.17',
+  // the Rongta scale's label: 221 + product number (4 digits) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
+  SCALE: {prefix: '221', codeAt: [3, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
   PHONE: '0793056660'
 };
@@ -366,8 +366,11 @@ const taxOf = () => r3(cart.reduce((a, l) => a + (l.p.tax_kind === 'taxed' ? r3(
 function scaleLabel(code){
   const C = Config.SCALE; if (!/^\d{13}$/.test(code) || !code.startsWith(C.prefix)) return null;
   const num = Number(code.slice(C.codeAt[0], C.codeAt[1])), p = CAT.products.find(x => x.scale_code && Number(x.scale_code) === num);
-  if (!p) return null;
-  return {p, total: r3(Number(code.slice(C.valueAt[0], C.valueAt[1])) / Math.pow(10, C.decimals))};
+  const total = r3(Number(code.slice(C.valueAt[0], C.valueAt[1])) / Math.pow(10, C.decimals)); if (!p) return {num, total};
+  // the weight printed on the label is the step whose price is exactly the label's total; when no step gives it, the scale used another price
+  const price = Number(p.price), near = Math.round(total / price / C.step), cents = w => Math.round(Math.round(w * price * 1e6) / 1e4);
+  const hit = price > 0 ? [near, near - 1, near + 1].map(k => r3(k * C.step)).find(w => w > 0 && cents(w) === Math.round(total * 100)) : null;
+  return {p, num, total, qty: hit || (price > 0 ? r3(total / price) : 0), off: price > 0 && !hit};
 }
 
 // ---------------------------------------------------------------- sign in
@@ -622,9 +625,11 @@ function enter(){
   const code = digits(raw), p = byCode(code);
   if (p) { const q = qtyValue(); if (!qtyOk(p, q)) { sc.select(); return; } sc.value = ''; add(p, q, code); sc.focus(); return; }      // the quantity typed before the scan
   const lab = scaleLabel(code);
+  if (lab && !lab.p) { beep(false); toast(`ملصق ميزان: رقم الصنف ${lab.num} غير معرّف في النظام — تضيفه الإدارة في «رقم الصنف على الميزان»`, true); sc.select(); return; }
   if (lab) {
+    if (!(lab.total > 0)) { beep(false); toast('المبلغ على الملصق صفر — أعد الوزن', true); sc.select(); return; }
     if (!(Number(lab.p.price) > 0)) { beep(false); toast(`«${lab.p.name}» بلا سعر — لا يمكن حساب الوزن`, true); sc.select(); return; }
-    sc.value = ''; add(lab.p, r3(lab.total / lab.p.price), code, lab.total); sc.focus(); return;   // weight = the label's total ÷ the price
+    sc.value = ''; add(lab.p, lab.qty, code, lab.total); if (lab.off) { beep(false); toast(`سعر «${lab.p.name}» على الميزان يختلف عن النظام (${money(lab.p.price)}) — راجع الملصق`, true); } sc.focus(); return;
   }
   if (!/^\d+$/.test(code) || CAT.products.some(x => (x.barcodes || []).some(c => c.includes(code)))) { sc.value = ''; openSearch(raw); return; }   // a name, or part of a barcode: look for it
   beep(false); toast(`لا يوجد صنف بهذا الباركود: ${raw}`, true); sc.select();
