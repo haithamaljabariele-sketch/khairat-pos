@@ -258,7 +258,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.12',
+  VERSION: '2.13',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -295,14 +295,15 @@ function beep(ok){ try { const C = beep.c || (beep.c = new (window.AudioContext 
 // ---------------------------------------------------------------- database
 let S = store.get('pos_session', null);      // {token, user, branch}
 async function rpc(fn, args){
-  let res;
-  try { res = await fetch(Config.URL + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:Config.KEY, Authorization:'Bearer ' + Config.KEY, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})}); }
-  catch (e) { throw {offline: true, message: 'لا يوجد اتصال بالإنترنت'}; }
-  const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
+  let res; const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), /photo|close/.test(fn) ? 60000 : 20000);   // a server that hangs counts as no answer
+  try { res = await fetch(Config.URL + '/rest/v1/rpc/' + fn, {method:'POST', signal: ctl.signal, headers:{apikey:Config.KEY, Authorization:'Bearer ' + Config.KEY, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})}); }
+  catch (e) { clearTimeout(tm); throw {offline: true, message: ctl.signal.aborted ? 'الخادم لا يردّ الآن' : 'لا يوجد اتصال بالإنترنت'}; }
+  let t = ''; try { t = await res.text(); } catch (e) { throw {offline: true, message: 'الخادم لا يردّ الآن'}; } finally { clearTimeout(tm); } let j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
   if (!res.ok) {
     const msg = String((j && (j.message || j.hint)) || t || res.statusText);
     if (/SESSION_ENDED/.test(msg)) { signOut(true); throw {message: 'انتهت الجلسة — سجّل الدخول من جديد', ended: true}; }
-    if (res.status >= 500 && !j) throw {offline: true, message: 'الخادم لا يردّ الآن'};
+    // the database is down, restarting or too busy (it says so in JSON too): not a refusal, the same request goes again later
+    if (res.status === 429 || res.status === 408 || (res.status >= 500 && !/^(XX|P0|2|F0|HV)/.test((j && j.code) || ''))) throw {offline: true, message: 'الخادم لا يردّ الآن'};
     throw {message: msg};
   }
   return j;
@@ -703,7 +704,8 @@ async function finish(pm){
     const sale = await rpc('pos_save_sale', {p_token: S.token, p: payload});
     done(sale);
   } catch (e) {
-    if (e.offline) { queue.push({payload, local}); store.set('pos_queue', queue); renderQueue(); done(local, true); }
+    if (e.offline) { queue.push({payload, local, uid: S.user.id, un: S.user.name}); store.set('pos_queue', queue); renderQueue(); done(local, true);
+      if (store.get('pos_queue', []).length !== queue.length) toast('لم تُحفظ الفاتورة على هذا الجهاز — لا تغلق الصفحة حتى يعود الاتصال', true); }
     else { if (yes) { yes.disabled = false; yes.textContent = 'حفظ وطباعة'; } if (!e.ended) toast(e.message, true); }
   } finally { saving = false; }
 }
@@ -936,12 +938,31 @@ async function history(day){
 }
 
 // ---------------------------------------------------------------- waiting sales, clock, keys
-function renderQueue(){ const el = $('#qpill'); if (!el) return; el.hidden = !queue.length; el.textContent = queue.length ? `${queue.length} فاتورة بانتظار الإنترنت` : ''; }
+function renderQueue(){ const el = $('#qpill'); if (!el) return; el.hidden = !queue.length; el.textContent = queue.length ? `${queue.length} فاتورة بانتظار الإرسال` : '';
+  const bad = store.get('pos_refused', []); let r = $('#rpill');
+  if (!r) { r = document.createElement('button'); r.type = 'button'; r.id = 'rpill'; r.className = 'pillq'; r.style.cssText = 'background:#b3261e;color:#fff;border:none;cursor:pointer;font:inherit'; r.onclick = showRefused; el.after(r); }
+  r.hidden = !bad.length; r.textContent = bad.length ? `${bad.length} فاتورة لم تُسجَّل — اضغط` : ''; }
+// a sale that was printed but that the office refused: it is never dropped quietly, it stays here until it is recorded
+function showRefused(){
+  const bad = store.get('pos_refused', []); if (!bad.length) return closeDlg();
+  dialog(`<h2>فواتير لم تُسجَّل</h2>
+    <p>طُبعت للزبون ولم تقبلها الإدارة. أصلح السبب (أو أبلغ المدير) ثم أعد الإرسال.</p>
+    <div style="max-height:52vh;overflow:auto">${bad.map(b => `<div style="border:1px solid currentColor;border-radius:8px;padding:8px 10px;margin:0 0 8px"><b class="num">${money(b.local && b.local.total)}</b> · ${esc(new Date((b.local && b.local.at) || Date.now()).toLocaleString('en-GB'))}<br>${esc(((b.local && b.local.lines) || []).map(l => l.name + ' × ' + l.qty).join('، '))}<br><b>السبب:</b> ${esc(b.error || '')}</div>`).join('')}</div>
+    <div class="dlg-foot"><button type="button" class="btn2" id="rfNo">إغلاق</button><button type="button" class="btn1" id="rfGo">إعادة الإرسال</button></div>`);
+  $('#rfNo').onclick = closeDlg;
+  $('#rfGo').onclick = async () => { queue = [...queue, ...bad.map(({error, ...x}) => x)]; store.set('pos_queue', queue); store.set('pos_refused', []); closeDlg(); renderQueue(); await flush(); renderQueue(); if (store.get('pos_refused', []).length) showRefused(); };
+}
 let flushing = false;
 async function flush(){
   if (flushing || !queue.length || !S) return; flushing = true;
-  try { while (queue.length) { try { await rpc('pos_save_sale', {p_token: S.token, p: queue[0].payload}); } catch (e) { if (e.offline || e.ended) break; if (/نقطة البيع مغلقة/.test(e.message || '')) { toast(`${queue.length} فاتورة تنتظر — افتح نقطة البيع لتُرسل`, true); break; } console.error('sale refused', e, queue[0]); store.set('pos_refused', [...store.get('pos_refused', []), {...queue[0], error: e.message}]); }
-      queue.shift(); store.set('pos_queue', queue); renderQueue(); } }
+  const mine = x => !x.uid || x.uid === S.user.id;       // a sale is recorded in the till of the one who made it
+  try { while (S && queue.some(mine)) { const it = queue.find(mine);
+      try { await rpc('pos_save_sale', {p_token: S.token, p: it.payload}); }
+      catch (e) { if (e.offline || e.ended) break;
+        if (/نقطة البيع مغلقة|افتح نقطة البيع/.test(e.message || '')) { toast(`${queue.length} فاتورة تنتظر — افتح نقطة البيع لتُرسل`, true); break; }
+        console.error('sale refused', e, it); store.set('pos_refused', [...store.get('pos_refused', []), {...it, error: e.message}]); }
+      queue = queue.filter(x => x !== it); store.set('pos_queue', queue); renderQueue(); }
+    const other = S && queue.find(x => !mine(x)); if (other && !flush.told) { flush.told = true; toast(`فواتير بانتظار دخول ${other.un || 'صاحبها'} لتُرسل`, true); } }
   finally { flushing = false; }
 }
 function tick(){ const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); }
