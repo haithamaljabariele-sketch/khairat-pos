@@ -168,6 +168,10 @@ kbd:empty{display:none}
 .tile.sel{box-shadow:0 0 0 3px var(--navy)}
 .none{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 10px}
 
+/* a number in the line that is pressed to change it */
+.line .edit{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:8px;min-height:48px;padding:2px 6px;cursor:pointer;text-align:inherit;display:block;width:100%}
+.line .edit:hover{border-color:var(--line);background:rgba(27,47,94,.05)} .line .edit.chg{color:#b3261e;font-weight:700} .line .edit s{display:block;font-size:.74rem;font-weight:400;opacity:.65;color:inherit}
+.epad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px} .epad button{min-height:52px;font-size:1.25rem}
 /* dialogs */
 .ov{position:fixed;inset:0;background:rgba(19,35,73,.6);display:grid;place-items:center;padding:16px;z-index:50;animation:fade .14s ease-out}
 .dlg{background:var(--paper);border-radius:10px;width:min(460px,100%);padding:20px 22px;display:flex;flex-direction:column;gap:11px;box-shadow:0 24px 60px rgba(8,16,40,.4);max-height:96vh;overflow:auto;animation:rise .18s ease-out}
@@ -258,7 +262,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.14',
+  VERSION: '2.15',
   // the scale's label: 2 + product number (5 digits) + the label's total (5 digits) + check digit
   SCALE: {prefix: '2', codeAt: [2, 7], valueAt: [7, 12], decimals: 2},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -324,7 +328,19 @@ const gById = id => CAT.groups.find(g => g.id == id);
 const roots = () => CAT.groups.filter(g => g.parent_id === null);
 const kids = id => CAT.groups.filter(g => g.parent_id == id);
 const under = id => { const out = [Number(id)]; for (let i = 0; i < out.length; i++) kids(out[i]).forEach(k => out.push(k.id)); return out; };
-const lineTotal = l => l.fixed != null ? l.fixed : r3(l.qty * l.p.price);
+const priceOf = l => l.np != null ? l.np : l.p.price;       // np: a price changed on this receipt only
+const lineTotal = l => l.fixed != null ? l.fixed : r3(l.qty * priceOf(l));
+const keepLine = l => ({id: l.p.id, qty: l.qty, barcode: l.barcode || null, fixed: l.fixed ?? null, np: l.np ?? null, grant: l.grant ?? null});
+const backLine = x => ({p: CAT.products.find(p => p.id === x.id), qty: x.qty, barcode: x.barcode, fixed: x.fixed ?? null, np: x.np ?? null, grant: x.grant ?? null});
+// ---- our own receipt number (from 2027): the till counts on by itself, so a receipt printed without internet has its number
+let CODE = store.get('pos_code', null);
+function codeNow(){
+  if (!CODE || !SHIFT || CODE.loc !== S.branch.id || String(SHIFT.day) < CODE.start) return null;
+  const used = [...queue, ...store.get('pos_refused', [])].filter(x => x.loc === CODE.loc && x.payload && x.payload.code_n).map(x => x.payload.code_n + 1);
+  return Math.max(CODE.next, ...used);
+}
+function codeSaw(sale){ const m = /^([A-Z]+)-(\d+)$/.exec((sale && sale.code) || ''); if (m && CODE && m[1] === CODE.letter) { CODE.next = Math.max(CODE.next, Number(m[2]) + 1); store.set('pos_code', CODE); } }
+const waiting = day => [...queue, ...store.get('pos_refused', [])].filter(x => x.local && (!x.loc || x.loc === S.branch.id) && (!day || new Date(new Date(x.local.at) - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) === day)).map(x => ({...x.local, wait: true, bad: x.error || null})).sort((a, b) => a.at < b.at ? 1 : -1);
 const total = () => r3(cart.reduce((a, l) => a + lineTotal(l), 0));
 const taxOf = () => r3(cart.reduce((a, l) => a + (l.p.tax_kind === 'taxed' ? r3(lineTotal(l) * l.p.tax_rate / (100 + Number(l.p.tax_rate))) : 0), 0));
 // a label printed by the scale: which product, and the total written on it
@@ -388,6 +404,7 @@ async function loadCatalog(quiet){
     const c = await rpc('pos_catalog', {p_token: S.token});
     CAT = {groups: c.groups, products: c.products}; store.set('pos_catalog', CAT);
     S.user = c.user; S.branch = c.branch; SHIFT = c.shift || null; S.shift = SHIFT; store.set('pos_session', S);
+    if (c.code) { CODE = {letter: c.code.letter, start: c.code.start, loc: c.branch.id, next: Math.max(Number(c.code.next) || 1, CODE && CODE.loc === c.branch.id ? CODE.next : 1)}; store.set('pos_code', CODE); }
     if (c.keys) { KEYS = {...KEY_DEFAULT, ...c.keys}; store.set('pos_keys', KEYS); }
     // prices may have changed: lines keep pointing at the current product
     cart = cart.map(l => ({...l, p: CAT.products.find(p => p.id === l.p.id)})).filter(l => l.p);
@@ -491,7 +508,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bPrice">تغيير سعر</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane bill" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -503,7 +520,6 @@ function shell(){
         <div class="entry">
           <label for="scan">الباركود</label><input id="scan" inputmode="none" autocomplete="off" spellcheck="false" placeholder="امسح الباركود">
           <label for="qty">الكمية<kbd data-key="qty"></kbd></label><input id="qty" inputmode="none" autocomplete="off" value="1">
-          <div class="qhint" id="qhint"></div>
         </div>
         <div class="pad" id="pad">${['7','8','9','⌫','4','5','6','C','1','2','3','ent','.','0','00'].map(k => k === 'ent' ? '<button type="button" class="ent" data-k="ent">إدخال</button>' : `<button type="button" class="${/[⌫C]/.test(k) ? 'fnk' : ''}" data-k="${k}"${k === '⌫' ? ' aria-label="حذف آخر رقم"' : ''}>${k === 'C' ? 'مسح' : k === '⌫' ? ic('back') : k}</button>`).join('')}</div>
         <div class="fn"><button type="button" class="find" id="bFind">${ic('search')}بحث عن صنف<kbd data-key="find"></kbd></button><button type="button" class="danger" id="pClear">${ic('cancel')}إلغاء الفاتورة<kbd data-key="cancel"></kbd></button>
@@ -526,6 +542,7 @@ function shell(){
     else v += k;
     f.value = v; fresh = false; if (document.activeElement !== f) f.focus({preventScroll: true}); });
   $('#lines').onclick = e => { const row = e.target.closest('[data-i]'); if (!row) return; const i = Number(row.dataset.i);
+    const ed = e.target.closest('[data-ed]'); if (ed) { ed.dataset.ed === 'q' ? qtyForm(i) : linePrice(i); return; }
     if (e.target.closest('.rm')) { cart.splice(i, 1); deselect(); renderCart(); sc.focus(); return; }
     if (sel === i) { deselect(); renderCart(); sc.focus(); } else select(i); };
   $('#bFind').onclick = () => openSearch('');
@@ -535,7 +552,6 @@ function shell(){
   $('#bOut').onclick = closePos;
   $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
   $('#bDrawer').onclick = openDrawer;
-  $('#bPrice').onclick = () => { if ($('#dlg').innerHTML) return; pickFor = priceForm; openSearch(''); };
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
@@ -566,18 +582,18 @@ function rollTo(el, text){
 function renderCart(flash){
   const box = $('#lines');
   box.innerHTML = cart.length ? cart.map((l, i) => `<div class="cols line${sel === i ? ' sel' : ''}${flash === i ? ' new' : ''}" data-i="${i}">
-      <span class="ix num">${i + 1}</span><span class="nm">${esc(l.p.name)}</span><span class="qv num">${r3(l.qty)}${l.p.unit === 'kg' ? ' <small class="muted">كغم</small>' : ''}</span>
-      <span class="num">${money(l.p.price)}</span><span class="tot num">${money(lineTotal(l))}</span><button type="button" class="rm" aria-label="حذف السطر">${ic('x')}</button></div>`).join('')
-    : '<div class="empty-cart"><div><svg viewBox="0 0 150 96" aria-hidden="true"><g fill="#c3cbdb">' + [8,16,22,34,40,52,58,64,76,86,92,104,110,122,132,138].map((x, i) => `<rect x="${x}" y="14" width="${[4,2,6,2,8,2,2,6,4,2,6,2,6,4,2,4][i]}" height="68"/>`).join('') + '</g><rect class="beam" x="0" y="46" width="150" height="4" rx="2" fill="#f7d417"/></svg>امسح باركود الصنف<br><span style="font-size:.92rem">أو اضغط «بحث عن صنف»</span></div></div>';
+      <span class="ix num">${i + 1}</span><span class="nm">${esc(l.p.name)}</span><button type="button" class="qv num edit" data-ed="q" aria-label="تغيير الكمية">${r3(l.qty)}${l.p.unit === 'kg' ? ' <small class="muted">كغم</small>' : ''}</button>
+      <button type="button" class="num edit${l.np != null ? ' chg' : ''}" data-ed="p" aria-label="تغيير السعر">${money(priceOf(l))}${l.np != null ? `<s>${money(l.p.price)}</s>` : ''}</button><span class="tot num">${money(lineTotal(l))}</span><button type="button" class="rm" aria-label="حذف السطر">${ic('x')}</button></div>`).join('')
+    : '<div class="empty-cart"><div><svg viewBox="0 0 150 96" aria-hidden="true"><g fill="#c3cbdb">' + [8,16,22,34,40,52,58,64,76,86,92,104,110,122,132,138].map((x, i) => `<rect x="${x}" y="14" width="${[4,2,6,2,8,2,2,6,4,2,6,2,6,4,2,4][i]}" height="68"/>`).join('') + '</g><rect class="beam" x="0" y="46" width="150" height="4" rx="2" fill="#f7d417"/></svg></div></div>';
   { const g = $('#grand'), t = money(total()); if ((g.dataset.v ?? g.textContent) !== t) { rollTo(g, t); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } } $('#cnt').textContent = cart.length ? `${cart.length} سطر` : '';
   ['pCash','pCard'].forEach(id => $('#' + id).disabled = !cart.length);
   const el = box.children[flash !== undefined ? flash : sel !== null ? sel : -1]; if (el && el.scrollIntoView) el.scrollIntoView({block: 'nearest'});
   hint();
-  store.set('pos_cart', cart.map(l => ({id: l.p.id, qty: l.qty, barcode: l.barcode || null, fixed: l.fixed ?? null})));
+  store.set('pos_cart', cart.map(keepLine));
 }
 // one line per product: the same product again raises its amount (a scale label is always its own line)
 function add(p, qty, barcode, fixed){
-  let i = fixed != null ? -1 : cart.findIndex(l => l.p.id === p.id && l.fixed == null);
+  let i = fixed != null ? -1 : cart.findIndex(l => l.p.id === p.id && l.fixed == null && l.np == null);
   if (i >= 0) cart[i].qty = r3(cart[i].qty + qty);
   else { cart.push({p, qty: r3(qty), barcode: barcode || null, fixed: fixed ?? null}); i = cart.length - 1; }
   beep(true); sel = null; $('#qty').value = '1'; fresh = true; renderCart(i); return i;
@@ -597,14 +613,15 @@ function enter(){
 
 // ---------------------------------------------------------------- product search (only when asked for)
 function openSearch(q){
-  ui.q = q || ''; ui.hi = 0;
+  ui.q = q || ''; ui.hi = 0; ui.go = false;
   const d = dialog(`<div class="shead"><input id="sq" autocomplete="off" spellcheck="false" placeholder="اسم الصنف أو رقم الباركود" value="${esc(ui.q)}"><button type="button" class="btn2" id="dNo">إغلاق</button></div>
     <div class="chips" id="chips"></div><div class="chips" id="subchips" hidden></div><div class="tiles" id="tiles"></div>`, 'search');
   const sq = $('#sq');
   const choose = p => { if (!p) return; $('#dlg').innerHTML = ''; if (pickFor) { const f = pickFor; pickFor = null; return f(p); } const i = add(p, 1); select(i); };     // chosen by hand: its quantity is typed next
   sq.oninput = () => { ui.q = sq.value; ui.hi = 0; renderTiles(); };
   sq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const l = shown(); choose(l[Math.min(ui.hi, l.length - 1)]); } else if (e.key === 'Escape') closeDlg();
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = shown().length; if (n) { ui.hi = (ui.hi + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; renderTiles(); } } };
+    else if (/^Arrow/.test(e.key)) { e.preventDefault(); const n = shown().length; if (!n) return; const T = [...$('#tiles').children], per = Math.max(1, T.filter(x => x.offsetTop === T[0].offsetTop).length);
+      if (!ui.go) { ui.go = true; ui.hi = 0; } else ui.hi = Math.max(0, Math.min(n - 1, ui.hi + ({ArrowDown: per, ArrowUp: -per, ArrowLeft: 1, ArrowRight: -1})[e.key])); renderTiles(); } };
   $('#chips').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; ui.root = b.dataset.g === '' ? null : Number(b.dataset.g); ui.sub = null; sq.value = ''; ui.q = ''; renderChips(); renderTiles(); };
   $('#subchips').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; ui.sub = b.dataset.g === '' ? null : Number(b.dataset.g); renderChips(); renderTiles(); };
   $('#tiles').onclick = e => { const b = e.target.closest('[data-p]'); if (b) choose(CAT.products.find(p => p.id == b.dataset.p)); };
@@ -627,7 +644,7 @@ function shown(){
 }
 function renderTiles(){
   const list = shown(), box = $('#tiles');
-  box.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="tile${ui.q && i === ui.hi ? ' sel' : ''}" data-p="${p.id}"><span class="n">${esc(p.name)}</span><span class="p num">${money(p.price)} <small>${p.unit === 'kg' ? '/ كغم' : ''}</small></span></button>`).join('')
+  box.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="tile${(ui.q || ui.go) && i === ui.hi ? ' sel' : ''}" data-p="${p.id}"><span class="n">${esc(p.name)}</span><span class="p num">${money(p.price)} <small>${p.unit === 'kg' ? '/ كغم' : ''}</small></span></button>`).join('')
     : `<div class="none">${CAT.products.length ? (ui.q ? 'لا صنف بهذا الاسم أو الباركود' : 'لا أصناف في هذه المجموعة') : 'لا أصناف بعد'}</div>`;
   const s = box.querySelector('.sel'); if (s) s.scrollIntoView({block: 'nearest'});
 }
@@ -635,23 +652,64 @@ function renderTiles(){
 // ---------------------------------------------------------------- dialogs
 function dialog(html, cls){ $('#dlg').innerHTML = `<div class="ov" role="dialog" aria-modal="true"><div class="dlg ${cls || ''}">${html}</div></div>`; return $('#dlg .dlg'); }
 let pickFor = null;     // the product search is choosing a product for something other than the invoice
-function priceForm(p){
-  dialog(`<h2>تغيير سعر «${esc(p.name)}»</h2><div class="amount"><span>السعر الحالي${p.unit === 'kg' ? ' للكيلو' : ''}</span><span class="num">${money(p.price)}</span></div>
-    <div class="fld"><label for="npv">السعر الجديد</label><input class="bigin" id="npv" inputmode="decimal" autocomplete="off"></div>
-    <div class="fld"><label for="npp">كلمة مرور تغيير السعر</label><input id="npp" type="password" autocomplete="off" dir="ltr" style="text-align:left"></div>
-    <div class="muted" style="font-size:.9rem">السعر الجديد يسري على كل الفروع من الفاتورة التالية، ويُسجَّل باسمك.</div><div class="err" id="npe" hidden></div>
-    <div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes">حفظ السعر</button></div>`);
-  const go = async () => { const er = $('#npe'), v = Number(digits($('#npv').value).replace(',', '.')); er.hidden = true;
-    if (!(v > 0)) { er.textContent = 'اكتب السعر الجديد'; er.hidden = false; return; } if (!$('#npp').value) { er.textContent = 'اكتب كلمة المرور'; er.hidden = false; return; }
-    $('#dYes').disabled = true;
-    try { const r = await rpc('pos_set_price', {p_token: S.token, p_product: p.id, p_price: v, p_pass: $('#npp').value}); closeDlg(); await loadCatalog(true); toast(`سعر «${r.name}» صار ${money(r.price)} (كان ${money(r.old)})`); }
-    catch (e) { if (e.ended) return; er.textContent = e.message; er.hidden = false; $('#npp').value = ''; if ($('#dYes')) $('#dYes').disabled = false; } };
-  $('#dNo').onclick = closeDlg; $('#dYes').onclick = go; $('#npv').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#npp').focus(); } else if (e.key === 'Escape') closeDlg(); };
-  $('#npp').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') closeDlg(); }; $('#npv').focus();
+// a pad for the touch screen: it types into the field in use; the keyboard works the same
+const PAD = `<div class="pad epad">${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k => `<button type="button" data-k="${k}"${k === '⌫' ? ' class="fnk" aria-label="حذف آخر رقم"' : ''}>${k}</button>`).join('')}</div>`;
+function padFor(d, first){
+  let f = first, fresh = true; d.querySelectorAll('input').forEach(i => { i.addEventListener('focus', () => { if (f !== i) fresh = true; f = i; }); i.addEventListener('input', () => { fresh = false; }); });
+  const p = d.querySelector('.epad'); p.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  p.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; let v = fresh && k !== '⌫' ? '' : f.value;
+    v = k === '⌫' ? v.slice(0, -1) : k === '.' ? (v.includes('.') ? v : (v || '0') + '.') : v + k; f.value = v; fresh = false; f.dispatchEvent(new Event('input')); if (document.activeElement !== f) f.focus({preventScroll: true}); });
 }
-function closeDlg(){ pickFor = null; $('#dlg').innerHTML = ''; const s = $('#scan'); if (s) s.focus(); }
+function qtyForm(i){
+  const l = cart[i]; if (!l) return; sel = i; renderCart();
+  const d = dialog(`<h2>كمية «${esc(l.p.name)}»${l.p.unit === 'kg' ? ' بالكيلو' : ''}</h2><input class="bigin" id="eq" inputmode="none" autocomplete="off" value="${r3(l.qty)}" aria-label="الكمية">${PAD}<div class="err" id="ee" hidden></div>
+    <div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes">تم</button></div>`), inp = $('#eq');
+  const go = () => { const v = r3(Number(digits(inp.value).replace(',', '.'))), er = $('#ee'), bad = !(v > 0) ? 'اكتب كمية صحيحة' : l.p.unit !== 'kg' && v !== Math.trunc(v) ? 'هذا الصنف يباع بالقطعة — اكتب عدداً صحيحاً' : '';
+    if (bad) { er.textContent = bad; er.hidden = false; inp.select(); return; } l.qty = v; l.fixed = null; closeDlg(); deselect(); renderCart(i); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; $('#dNo').onclick = () => { closeDlg(); deselect(); renderCart(); }; $('#dYes').onclick = go; padFor(d, inp); inp.focus(); inp.select();
+}
+// the price on this receipt only; the product keeps its own price everywhere else
+function linePrice(i){
+  const l = cart[i]; if (!l) return; const free = !!(S.user && S.user.can_price); sel = i; renderCart();
+  const d = dialog(`<h2>سعر «${esc(l.p.name)}» في هذه الفاتورة</h2><div class="amount"><span>السعر الأصلي${l.p.unit === 'kg' ? ' للكيلو' : ''}</span><span class="num">${money(l.p.price)}</span></div>
+    <div class="fld"><label for="npv">السعر الجديد</label><input class="bigin" id="npv" inputmode="none" autocomplete="off" value="${l.np != null ? money(l.np) : ''}"></div>
+    ${free ? '' : '<div class="fld"><label for="npp">كلمة مرور تغيير السعر</label><input id="npp" type="password" inputmode="none" autocomplete="off" dir="ltr" style="text-align:left"></div>'}${PAD}
+    <div class="muted" style="font-size:.9rem">لهذه الفاتورة فقط، ويُسجَّل باسمك في تقرير الإدارة.</div><div class="err" id="npe" hidden></div>
+    <div class="dlg-foot">${l.np != null ? '<button type="button" class="btn2" id="npx">السعر الأصلي</button>' : '<button type="button" class="btn2" id="dNo">رجوع</button>'}<button type="button" class="btn1" id="dYes">تم</button></div>`);
+  const pv = $('#npv'), pp = $('#npp'), say = t => { const er = $('#npe'); if (er) { er.textContent = t; er.hidden = !t; } };
+  const put = (np, grant) => { l.np = np; l.grant = grant; l.fixed = null; closeDlg(); deselect(); renderCart(i); };
+  const go = async () => { const v = r3(Number(digits(pv.value).replace(',', '.'))); say(''); if (!(v > 0)) { say('اكتب السعر الجديد'); return pv.focus(); }
+    if (v === Number(l.p.price)) return put(null, null); if (free) return put(v, null);
+    if (!pp.value) { say('اكتب كلمة المرور'); return pp.focus(); }
+    const y = $('#dYes'); y.disabled = true;
+    try { const r = await rpc('pos_price_grant', {p_token: S.token, p_product: l.p.id, p_price: v, p_pass: pp.value}); if (cart[i] === l && $('#npv')) put(v, r.grant); }
+    catch (e) { if (e.ended) return; if ($('#npp')) { say(e.offline ? 'كلمة المرور تحتاج اتصالاً — حاول بعد عودته' : e.message); $('#npp').value = ''; y.disabled = false; } } };
+  if ($('#dNo')) $('#dNo').onclick = () => { closeDlg(); deselect(); renderCart(); }; if ($('#npx')) $('#npx').onclick = () => put(null, null); $('#dYes').onclick = go;
+  pv.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pp ? pp.focus() : go(); } }; if (pp) pp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  padFor(d, pv); pv.focus(); pv.select();
+}
+let histKey = null;     // what the arrows do in the receipts window
+function closeDlg(){ pickFor = null; histKey = null; $('#dlg').innerHTML = ''; const s = $('#scan'); if (s) s.focus(); }
 // Esc closes whatever window is open (الفواتير، التحويلات…), never while a sale is being saved
 document.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || saving || !$('#dlg').innerHTML) return; e.preventDefault(); closeDlg(); });
+// the keyboard works on the whole screen, beside the touch
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || !$('.app') || saving) return;
+  const t = e.target, tag = t && t.tagName, open = !!$('#dlg').innerHTML, arrow = /^Arrow/.test(e.key);
+  if (open) {
+    const text = tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && t.type !== 'checkbox');
+    if (histKey && !(text && (t.value || t.type === 'date')) && histKey(e.code === 'KeyP' ? 'KeyP' : e.key)) { e.preventDefault(); return; }
+    if (!arrow || (text && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) || (text && t.type === 'date')) return;
+    const all = [...$('#dlg').querySelectorAll('button,input,select')].filter(x => !x.disabled && x.offsetParent && !x.closest('.epad,.keys')), fwd = e.key === 'ArrowDown' || e.key === 'ArrowLeft';
+    if (!all.length) return; const i = all.indexOf(document.activeElement); e.preventDefault(); all[i < 0 ? 0 : (i + (fwd ? 1 : all.length - 1)) % all.length].focus(); return;
+  }
+  if (!cart.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); select(sel === null ? (e.key === 'ArrowDown' ? 0 : cart.length - 1) : (sel + (e.key === 'ArrowDown' ? 1 : cart.length - 1)) % cart.length); return; }
+  if (sel === null) return;
+  if (e.key === 'Delete') { e.preventDefault(); cart.splice(sel, 1); deselect(); renderCart(); $('#scan').focus(); }
+  else if (e.key === '*') { e.preventDefault(); linePrice(sel); }
+  else if (e.key === '+' || e.key === '-') { e.preventDefault(); const l = cart[sel], q = r3(l.qty + (e.key === '+' ? 1 : -1)); if (q > 0) { l.qty = q; l.fixed = null; select(sel); } }
+});
 const padHold = d => d.querySelector('.keys').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
 function confirmBox(text, yes, fn){
   const d = dialog(`<h2>${esc(text)}</h2><div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes">${esc(yes)}</button></div>`);
@@ -694,17 +752,17 @@ let saving = false;
 async function finish(pm){
   if (saving) return; saving = true;
   const yes = $('#dYes'); if (yes) { yes.disabled = true; yes.textContent = 'جارٍ الحفظ…'; }
-  const payload = {client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), shift_id: SHIFT.id, ...pm,
-    lines: cart.map(l => ({product_id: l.p.id, qty: l.qty, barcode: l.barcode || undefined, total: l.fixed ?? undefined}))};
+  const cn = codeNow(), payload = {code_n: cn || undefined, client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), shift_id: SHIFT.id, ...pm,
+    lines: cart.map(l => ({product_id: l.p.id, qty: l.qty, barcode: l.barcode || undefined, total: l.fixed ?? undefined, price: l.np ?? undefined, grant: l.grant ?? undefined}))};
   // what is printed if the internet is down: the same lines at the prices on the screen
-  const t = total(), local = {number: null, at: new Date().toISOString(), total: t, tax_total: taxOf(), branch: S.branch.name, cashier: S.user.name,
+  const t = total(), local = {number: null, code: cn ? CODE.letter + '-' + cn : null, day: SHIFT.day, at: new Date().toISOString(), total: t, tax_total: taxOf(), branch: S.branch.name, cashier: S.user.name,
     pay_card: pm.pay === 'card' ? t : 0, pay_cash: pm.pay === 'card' ? 0 : t, cash_given: pm.cash_given ?? null,
-    lines: cart.map(l => ({name: l.p.name, unit: l.p.unit, qty: l.qty, price: l.p.price, total: lineTotal(l)}))};
+    lines: cart.map(l => ({name: l.p.name, unit: l.p.unit, qty: l.qty, price: priceOf(l), total: lineTotal(l)}))};
   try {
-    const sale = await rpc('pos_save_sale', {p_token: S.token, p: payload});
+    const sale = await rpc('pos_save_sale', {p_token: S.token, p: payload}); codeSaw(sale);
     done(sale);
   } catch (e) {
-    if (e.offline) { queue.push({payload, local, uid: S.user.id, un: S.user.name}); store.set('pos_queue', queue); renderQueue(); done(local, true);
+    if (e.offline) { queue.push({payload, local, uid: S.user.id, un: S.user.name, loc: S.branch.id}); store.set('pos_queue', queue); renderQueue(); done(local, true);
       if (store.get('pos_queue', []).length !== queue.length) toast('لم تُحفظ الفاتورة على هذا الجهاز — لا تغلق الصفحة حتى يعود الاتصال', true); }
     else { if (yes) { yes.disabled = false; yes.textContent = 'حفظ وطباعة'; } if (!e.ended) toast(e.message, true); }
   } finally { saving = false; }
@@ -732,7 +790,7 @@ function printReceipt(s){
   const ev = s.einv || null, qr = ev && ev.qr ? qrSvg(ev.qr) : '';
   const at = new Date(s.at), change = s.cash_given != null ? r3(s.cash_given - s.pay_cash) : 0;
   $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(s.branch)} · هاتف ${Config.PHONE}</div>${ev && ev.tin ? `<div>الرقم الضريبي ${esc(ev.tin)}</div>` : ''}</div><hr>
-    <table>${s.seq ? `<tr><td>رقم الإيصال</td><td class="l">${s.seq}</td></tr>` : ''}<tr><td>رقم الفاتورة</td><td class="l">${esc(s.number || 'بانتظار الإرسال')}</td></tr><tr><td>التاريخ</td><td class="l">${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td></tr><tr><td>الكاشير</td><td class="l" style="direction:rtl">${esc(s.cashier)}</td></tr></table><hr>
+    <table>${s.code ? (ev && ev.status === 'sent' ? `<tr><td>رقم الفاتورة</td><td class="l">${esc(s.number)}</td></tr>` : `<tr><td>رقم الإيصال</td><td class="l">${esc(s.code)}</td></tr>`) : `${s.seq ? `<tr><td>رقم الإيصال</td><td class="l">${s.seq}</td></tr>` : ''}<tr><td>رقم الفاتورة</td><td class="l">${esc(s.number || 'بانتظار الإرسال')}</td></tr>`}<tr><td>التاريخ</td><td class="l">${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td></tr><tr><td>الكاشير</td><td class="l" style="direction:rtl">${esc(s.cashier)}</td></tr></table><hr>
     <table><tr><th>الصنف</th><th class="l">الكمية</th><th class="l">السعر</th><th class="l">المبلغ</th></tr>
     ${s.lines.map(l => `<tr><td>${esc(l.name)}</td><td class="l">${r3(l.qty)}${l.unit === 'kg' ? ' kg' : ''}</td><td class="l">${money(l.price)}</td><td class="l">${money(l.total)}</td></tr>`).join('')}</table><hr>
     <table><tr class="tot"><td>الإجمالي</td><td class="l">${money(s.total)} JD</td></tr>
@@ -749,11 +807,11 @@ const RET_WHY = ['طلب العميل', 'صنف تالف', 'خطأ في الوز
 function returnFlow(){
   if ($('#dlg').innerHTML) return;
   if (cart.length) { toast('أنهِ الفاتورة الحالية أو علّقها قبل المرتجع', true); return; }
-  dialog(`<h2>مرتجع فاتورة</h2><div class="hbar"><input id="rq" inputmode="numeric" autocomplete="off" placeholder="رقم الفاتورة" style="flex:1;min-width:150px;direction:ltr;text-align:left"><button type="button" class="btn1" id="rFind" style="min-height:52px;padding:0 22px">بحث</button></div>
+  dialog(`<h2>مرتجع فاتورة</h2><div class="hbar"><input id="rq" autocomplete="off" placeholder="رقمنا أو رقم الفوترة" style="flex:1;min-width:150px;direction:ltr;text-align:left"><button type="button" class="btn1" id="rFind" style="min-height:52px;padding:0 22px">بحث</button></div>
     <div id="rb" class="muted">جارٍ تحميل فواتير اليوم…</div>
     <div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`, 'wide');
   $('#dNo').onclick = closeDlg;
-  const find = async () => { const q = digits($('#rq').value), box = $('#rb'); if (q.length < 2) { box.textContent = 'اكتب رقمين على الأقل من رقم الفاتورة.'; return; }
+  const find = async () => { const q = digits($('#rq').value), box = $('#rb'); if (!q) { box.textContent = 'اكتب رقم الفاتورة.'; return; }
     box.className = 'muted'; box.textContent = 'جارٍ البحث…';
     try { const r = await rpc('pos_find_sale', {p_token: S.token, p_q: q}), list = (r.sales || []).filter(x => x.kind !== 'return'); if (!$('#rb')) return;
       if (!list.length) { box.textContent = 'لا فاتورة بيع بهذا الرقم في هذا الفرع.'; return; }
@@ -762,7 +820,7 @@ function returnFlow(){
   // each invoice with its lines, so the right one is recognised before it is opened
   const show = (list, head) => { const box = $('#rb'); if (!box) return; box.className = '';
     box.innerHTML = (head ? `<b>${head}</b>` : '') + `<div style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin-top:6px">${list.map((s, i) => { const done = s.lines.every(l => Number(l.qty) - Number(l.returned || 0) <= 0.0005);
-      return `<div class="box" style="padding:10px 12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="num">${esc(s.number)}</b><span class="muted num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</span><span class="muted">${Number(s.pay_card) > 0 ? 'فيزا' : 'نقدي'} · ${esc(s.cashier)}</span><span style="flex:1"></span><b class="num">${money(s.total)}</b>
+      return `<div class="box" style="padding:10px 12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="num">${esc(s.code || s.number)}</b>${s.code ? `<span class="muted num">${esc(s.number)}</span>` : ''}<span class="muted num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</span><span class="muted">${Number(s.pay_card) > 0 ? 'فيزا' : 'نقدي'} · ${esc(s.cashier)}</span><span style="flex:1"></span><b class="num">${money(s.total)}</b>
         ${done ? '<span class="muted">أُرجعت كلها</span>' : `<button type="button" class="btn1" style="min-height:46px;padding:0 18px" data-i="${i}">اختيار</button>`}</div>
         <div class="muted" style="font-size:.9rem">${s.lines.map(l => `${esc(l.name)} <span class="num">${qtyText(l.qty, l.unit)}</span>${Number(l.returned) ? ` <span style="color:var(--bad)">(رجع ${r3(l.returned)})</span>` : ''}`).join(' · ')}</div></div>`; }).join('')}</div>`;
     box.onclick = e => { const b = e.target.closest('[data-i]'); if (b) returnForm(list[b.dataset.i]); }; };
@@ -859,7 +917,7 @@ let held = store.get('pos_held', []);
 function renderHeld(){ const b = $('#bHeld'); if (!b) return; $('#heldTxt').textContent = held.length ? `المعلّقة (${held.length})` : 'المعلّقة'; b.classList.toggle('has', held.length > 0); }
 function hold(){
   if (!cart.length) { toast('لا فاتورة لتعليقها', true); return; }
-  held.push({at: new Date().toISOString(), total: total(), n: cart.length, first: cart[0].p.name, lines: cart.map(l => ({id: l.p.id, qty: l.qty, barcode: l.barcode || null, fixed: l.fixed ?? null}))});
+  held.push({at: new Date().toISOString(), total: total(), n: cart.length, first: cart[0].p.name, lines: cart.map(keepLine)});
   store.set('pos_held', held); cart = []; deselect(); renderCart(); renderHeld(); toast('عُلّقت الفاتورة — تجدها في «المعلّقة»'); $('#scan').focus();
 }
 function heldList(){
@@ -870,9 +928,9 @@ function heldList(){
     if (b.dataset.drop !== undefined) { held.splice(Number(b.dataset.drop), 1); store.set('pos_held', held); renderHeld(); draw(); return; }
     if (b.dataset.back === undefined) return;
     const h = held.splice(Number(b.dataset.back), 1)[0];
-    if (cart.length) held.push({at: new Date().toISOString(), total: total(), n: cart.length, first: cart[0].p.name, lines: cart.map(l => ({id: l.p.id, qty: l.qty, barcode: l.barcode || null, fixed: l.fixed ?? null}))});   // the open invoice takes its place
+    if (cart.length) held.push({at: new Date().toISOString(), total: total(), n: cart.length, first: cart[0].p.name, lines: cart.map(keepLine)});   // the open invoice takes its place
     store.set('pos_held', held);
-    cart = h.lines.map(x => ({p: CAT.products.find(p => p.id === x.id), qty: x.qty, barcode: x.barcode, fixed: x.fixed ?? null})).filter(l => l.p);
+    cart = h.lines.map(backLine).filter(l => l.p);
     closeDlg(); deselect(); renderCart(); renderHeld(); if (cart.length < h.lines.length) toast('بعض الأصناف لم تعد متاحة وحُذفت من الفاتورة', true); };
   $('#dNo').onclick = closeDlg; draw();
 }
@@ -891,10 +949,12 @@ async function custody(){
       catch (e) { if (!e.ended) { er.textContent = e.message; er.hidden = false; } } }; };
   draw(c);
 }
+// the number in the national system, or what it is waiting for
+const evNo = s => s.wait ? (s.bad ? '<b style="color:var(--bad)">لم تُسجَّل</b>' : 'على الجهاز — بانتظار الإنترنت') : esc(s.number || '') + (s.einv && s.einv.status !== 'sent' ? ' <span style="color:#a86400">(بانتظار الفوترة)</span>' : '');
 // the branch's receipts of any day: look at one, print it again
 async function history(day){
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  dialog(`<h2>الفواتير</h2><div class="hbar"><label for="hd">اليوم</label><input type="date" id="hd" value="${esc(day || today)}" max="${today}"><button type="button" class="btn2" id="hToday" style="min-height:50px">اليوم</button><button type="button" class="btn2" id="hPrev" style="min-height:50px">اليوم السابق</button><input id="hq" inputmode="numeric" autocomplete="off" placeholder="بحث برقم الفاتورة" style="flex:1;min-width:150px;direction:ltr;text-align:left"><button type="button" class="btn2" id="hFind" style="min-height:50px">بحث</button></div>
+  dialog(`<h2>الفواتير</h2><div class="hbar"><label for="hd">اليوم</label><input type="date" id="hd" value="${esc(day || today)}" max="${today}"><button type="button" class="btn2" id="hToday" style="min-height:50px">اليوم</button><button type="button" class="btn2" id="hPrev" style="min-height:50px">اليوم السابق</button><input id="hq" autocomplete="off" placeholder="رقمنا أو رقم الفوترة" style="flex:1;min-width:150px;direction:ltr;text-align:left"><button type="button" class="btn2" id="hFind" style="min-height:50px">بحث</button></div>
     <div id="hb" class="muted">جارٍ التحميل…</div>
     <label style="display:flex;gap:8px;align-items:center;font-size:.92rem"><input type="checkbox" id="hp" ${store.get('pos_print', true) ? 'checked' : ''} style="width:22px;height:22px"> طباعة الفاتورة تلقائياً بعد الحفظ</label>
     <div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`, 'wide');
@@ -903,13 +963,16 @@ async function history(day){
   const load = async () => {
     const box = $('#hb'); if (!box) return; box.className = 'muted'; box.textContent = 'جارٍ التحميل…';
     try {
-      const q = $('#hq').value.trim(), r = q ? await rpc('pos_find_sale', {p_token: S.token, p_q: q}) : await rpc('pos_sales', {p_token: S.token, p_day: hd.value || today}), list = r.sales || []; if (!$('#hb')) return;
+      const q = $('#hq').value.trim(), day = hd.value || today; let r = {}, off = '';
+      try { r = q ? await rpc('pos_find_sale', {p_token: S.token, p_q: q}) : await rpc('pos_sales', {p_token: S.token, p_day: day}); } catch (e) { if (!e.offline) throw e; off = e.message; }
+      // receipts still on this till come first: they are the latest
+      const mine = waiting(q ? null : day).filter(s => !q || norm(s.code || '').replace('-', '') === norm(q).replace('-', '')), list = [...mine, ...(r.sales || [])]; if (!$('#hb')) return;
       const sum = k => r3(list.reduce((a, s) => a + Number(s[k]), 0));
-      box.className = ''; box.innerHTML = list.length ? `<div id="hv" class="box" style="margin-bottom:10px"></div><div class="amount" style="margin-bottom:10px"><span>${list.length} فاتورة · نقدي <span class="num">${money(sum('pay_cash'))}</span> · فيزا <span class="num">${money(sum('pay_card'))}</span></span><span class="num">${money(sum('total'))}</span></div>
-        <table class="hist"><thead><tr><th>الرقم</th><th>${q ? 'التاريخ' : 'الوقت'}</th><th>الكاشير</th><th>الدفع</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num">${s.seq ? '<b>' + s.seq + '</b> · ' : ''}${esc(s.number)}</td><td class="num">${q ? dmy(s.day) + ' ' : ''}${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td>${esc(s.cashier)}</td><td>${s.kind === 'return' ? '<b style="color:var(--bad)">مرتجع</b> ' : ''}${Number(s.pay_card) ? 'فيزا' : 'نقدي'}</td><td class="num"><b>${money(s.total)}</b></td>
+      box.className = ''; box.innerHTML = (off ? `<div class="err" style="margin-bottom:8px">${esc(off)} — تظهر فواتير هذا الجهاز التي لم تُرسل بعد فقط.</div>` : '') + (list.length ? `<div id="hv" class="box" style="margin-bottom:10px"></div><div class="amount" style="margin-bottom:10px"><span>${list.length} فاتورة · نقدي <span class="num">${money(sum('pay_cash'))}</span> · فيزا <span class="num">${money(sum('pay_card'))}</span></span><span class="num">${money(sum('total'))}</span></div>
+        <table class="hist"><thead><tr><th>رقمنا</th><th>رقم الفوترة</th><th>${q ? 'التاريخ' : 'الوقت'}</th><th>الكاشير</th><th>الدفع</th><th>المبلغ</th><th></th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="num"><b>${esc(s.code || s.seq || '')}</b></td><td class="num">${evNo(s)}</td><td class="num">${q ? dmy(s.day) + ' ' : ''}${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</td><td>${esc(s.cashier)}</td><td>${s.kind === 'return' ? '<b style="color:var(--bad)">مرتجع</b> ' : ''}${Number(s.pay_card) ? 'فيزا' : 'نقدي'}</td><td class="num"><b>${money(s.total)}</b></td>
           <td style="white-space:nowrap"><button type="button" class="btn2" style="min-height:46px;padding:0 14px" data-see="${i}">عرض</button> <button type="button" class="btn2" style="min-height:46px;padding:0 14px" data-i="${i}">طباعة</button></td></tr>
-          <tr class="hrow" id="hr${i}" hidden><td colspan="6">${s.lines.map(l => `${esc(l.name)} · <span class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''} × ${money(l.price)} = ${money(l.total)}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table>`
-        : `<div class="muted">${q ? 'لا فاتورة بهذا الرقم في هذا الفرع.' : 'لا فواتير في هذا اليوم.'}</div>`;
+          <tr class="hrow" id="hr${i}" hidden><td colspan="7">${s.lines.map(l => `${esc(l.name)} · <span class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''} × ${money(l.price)} = ${money(l.total)}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table>`
+        : `<div class="muted">${q ? 'لا فاتورة بهذا الرقم في هذا الفرع.' : 'لا فواتير في هذا اليوم.'}</div>`);
       // one receipt at a time, the last one first; the arrows walk back and forth through the list
       let hi = 0; const one = () => { const v = $('#hv'), s = list[hi]; if (!v || !s) return;
         const nav = (d, dis, label, txt) => `<button type="button" class="btn2" style="min-height:120px;width:74px;padding:0;align-self:center;font-size:1rem;line-height:1.5" data-hv="${d}" ${dis ? 'disabled' : ''} aria-label="${label}">${txt}</button>`;
@@ -917,13 +980,17 @@ async function history(day){
         v.style.border = '0'; v.style.padding = '0'; v.style.background = 'none';
         v.innerHTML = `<div style="display:flex;gap:10px;align-items:stretch">${nav(1, hi >= list.length - 1, 'الإيصال السابق', '→<br>السابق')}
           <div style="flex:1;min-width:0;border:2px solid #1f2a44;border-radius:10px;background:#fff;padding:12px 14px">
-            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:1.15rem">${s.seq ? (s.kind === 'return' ? 'مرتجع ' : 'إيصال ') + '<span class="num">' + s.seq + '</span>' : (s.kind === 'return' ? 'مرتجع' : 'إيصال')}</b><span class="muted num">${esc(s.number)}</span><span class="muted num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</span><span class="muted">${esc(s.cashier)} · ${s.kind === 'return' ? 'مرتجع' : Number(s.pay_card) ? 'فيزا' : 'نقدي'}</span><span style="flex:1"></span><span class="muted num" style="font-size:.85rem">${hi + 1} من ${list.length}</span></div>
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:1.15rem">${(s.kind === 'return' ? 'مرتجع ' : 'إيصال ') + (s.code || s.seq ? '<span class="num">' + esc(s.code || s.seq) + '</span>' : '')}</b><span class="muted">الفوترة: <span class="num">${evNo(s)}</span></span><span class="muted num">${dmy(s.day)} ${new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</span><span class="muted">${esc(s.cashier)} · ${s.kind === 'return' ? 'مرتجع' : Number(s.pay_card) ? 'فيزا' : 'نقدي'}</span><span style="flex:1"></span><span class="muted num" style="font-size:.85rem">${hi + 1} من ${list.length}</span></div>
             <table style="width:100%;border-collapse:collapse;font-size:.98rem"><thead><tr style="background:#eef1f7"><th style="${c};text-align:right">الصنف</th><th style="${c}">الكمية</th><th style="${c}">السعر</th><th style="${c}">المبلغ</th></tr></thead><tbody>
             ${s.lines.map(l => `<tr><td style="${c}">${esc(l.name)}</td><td class="num" style="${c};text-align:center">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''}</td><td class="num" style="${c};text-align:center">${money(l.price)}</td><td class="num" style="${c};text-align:center">${money(l.total)}</td></tr>`).join('')}
             <tr style="background:#eef1f7"><td colspan="3" style="${c};font-weight:700;font-size:1.1rem">الإجمالي</td><td class="num" style="${c};text-align:center;font-weight:700;font-size:1.3rem">${money(s.total)}</td></tr></tbody></table>
             <div style="margin-top:10px;display:flex;justify-content:center"><button type="button" class="btn2" style="min-height:48px;padding:0 26px" data-hvp="1">طباعة</button></div>
           </div>${nav(-1, hi <= 0, 'الإيصال التالي', '←<br>التالي')}</div>`; };
-      one();
+      one(); $('#dlg').dataset.nav = '1';
+      // arrows walk the receipts: → the one before, ← the one after, Home the latest, P prints
+      histKey = k => { const to = k === 'ArrowRight' || k === 'ArrowDown' ? hi + 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? hi - 1 : k === 'Home' ? 0 : k === 'End' ? list.length - 1 : null;
+        if (k === 'KeyP') { const b = $('#hv [data-hvp]'); if (b) b.click(); return true; }
+        if (k === 'PageUp') { $('#hPrev').click(); return true; } if (to === null || !list.length) return false; hi = Math.max(0, Math.min(list.length - 1, to)); one(); return true; };
       box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.hv) { hi = Math.max(0, Math.min(list.length - 1, hi + Number(b.dataset.hv))); one(); return; }
         if (b.dataset.hvp) { const keep = store.get('pos_print', true); store.set('pos_print', true); printReceipt(list[hi]); store.set('pos_print', keep); return; }
@@ -933,6 +1000,7 @@ async function history(day){
   };
   hd.onchange = () => { $('#hq').value = ''; load(); }; $('#hToday').onclick = () => { hd.value = today; $('#hq').value = ''; load(); };
   $('#hPrev').onclick = () => { const d = new Date((hd.value || today) + 'T12:00:00'); d.setDate(d.getDate() - 1); hd.value = d.toISOString().slice(0, 10); $('#hq').value = ''; load(); };
+  { const d = $('#dlg .dlg'); d.tabIndex = -1; d.style.outline = 'none'; d.focus(); }
   $('#hFind').onclick = load; $('#hq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); load(); } };
   load();
 }
@@ -984,7 +1052,7 @@ async function start(){
   try { await loadCatalog(true); } catch (e) { showLogin(e.message); return; }      // without internet it carries on with what this device has
   if (!S) return;
   if (!SHIFT) { showOpen(); return; }
-  const saved = store.get('pos_cart', []); cart = saved.map(x => ({p: CAT.products.find(p => p.id === x.id), qty: x.qty, barcode: x.barcode, fixed: x.fixed ?? null})).filter(l => l.p);
+  const saved = store.get('pos_cart', []); cart = saved.map(backLine).filter(l => l.p);
   shell(); flush();
 }
 // a till left open for days would stay on the page it loaded: it looks for a newer cashier and loads it when no invoice is open
