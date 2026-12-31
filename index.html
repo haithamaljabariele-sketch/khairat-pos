@@ -310,7 +310,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.30',
+  VERSION: '2.31',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -1042,6 +1042,8 @@ async function history(){
     <div class="hx-body"><div class="hx-side"><div class="hx-sum" id="hs"></div><div class="hx-list" id="hl"></div><label class="hx-auto"><input type="checkbox" id="hp" ${store.get('pos_print', true) ? 'checked' : ''}> طباعة تلقائية بعد الحفظ</label></div><div class="hx-view" id="hv"></div></div>`, 'hx');
   $('#dNo').onclick = closeDlg; $('#hp').onchange = e => store.set('pos_print', e.target.checked);
   const hd = $('#hd'), hq = $('#hq'); let list = [], hi = 0, turn = 0;
+  // cash pressed instead of visa, or the other way: corrected while the till that sold it is still open
+  let payAsk = null; const canPay = s => s.kind !== 'return' && !s.wait && SHIFT && s.cashier === S.user.name && Number(s.total) > 0 && new Date(s.at) >= new Date(SHIFT.opened_at);
   const no = s => esc(s.code || s.seq || s.number || ''), show = n => { hi = Math.max(0, Math.min(list.length - 1, n)); one(); };
   const one = () => { const v = $('#hv'), s = list[hi]; if (!v) return; if (!s) { v.innerHTML = ''; return; }
     $('#hl').querySelectorAll('[data-n]').forEach(b => { const on = Number(b.dataset.n) === hi; b.classList.toggle('on', on); b.setAttribute('aria-current', on); if (on) b.scrollIntoView({block: 'nearest'}); });
@@ -1049,7 +1051,7 @@ async function history(){
       <dl class="hx-meta"><div><dt>رقم الفوترة</dt><dd class="num">${evNo(s)}</dd></div><div><dt>التاريخ</dt><dd class="num">${dmy(s.day)} ${hm(s)}</dd></div><div><dt>الكاشير</dt><dd>${esc(s.cashier)}</dd></div></dl>
       <div class="hx-items"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>المبلغ</th></tr></thead><tbody>${s.lines.map(l => `<tr><td>${esc(l.name)}</td><td class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''}</td><td class="num">${money(l.price)}</td><td class="num">${money(l.total)}</td></tr>`).join('')}</tbody></table></div>
       <div class="hx-total"><span>الإجمالي</span><b class="num">${money(s.total)}</b></div>
-      <div class="hx-foot"><button type="button" class="btn2" data-hv="1" ${hi >= list.length - 1 ? 'disabled' : ''}>→ السابق</button><button type="button" class="btn1" data-hvp="1">طباعة</button>${s.kind === 'return' || s.wait ? '' : '<button type="button" class="btn2" data-hr="1">مرتجع</button>'}<button type="button" class="btn2" data-hv="-1" ${hi <= 0 ? 'disabled' : ''}>التالي ←</button></div>`; };
+      <div class="hx-foot"><button type="button" class="btn2" data-hv="1" ${hi >= list.length - 1 ? 'disabled' : ''}>→ السابق</button><button type="button" class="btn1" data-hvp="1">طباعة</button>${s.kind === 'return' || s.wait ? '' : '<button type="button" class="btn2" data-hr="1">مرتجع</button>'}${canPay(s) ? `<button type="button" class="btn2" data-hc="1">${payAsk === s.id ? `تأكيد: ${Number(s.pay_card) ? 'نقدي' : 'فيزا'}` : `تصحيح إلى ${Number(s.pay_card) ? 'نقدي' : 'فيزا'}`}</button>` : ''}<button type="button" class="btn2" data-hv="-1" ${hi <= 0 ? 'disabled' : ''}>التالي ←</button></div>`; };
   // no day and no number: the latest receipts of the branch
   const load = async () => {
     const me = ++turn, q = hq.value.trim(), day = q ? '' : hd.value; let r = {}, off = '';
@@ -1069,6 +1071,8 @@ async function history(){
   $('#hl').onclick = e => { const b = e.target.closest('[data-n]'); if (b) show(Number(b.dataset.n)); };
   $('#hv').onclick = e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.hv) show(hi + Number(b.dataset.hv)); else if (b.dataset.hr) returnForm(list[hi]);
+    else if (b.dataset.hc) { const s = list[hi]; if (payAsk !== s.id) { payAsk = s.id; one(); setTimeout(() => { if (payAsk === s.id) { payAsk = null; if ($('#hv')) one(); } }, 5000); return; } payAsk = null; b.disabled = true;
+      rpc('pos_change_pay', {p_token: S.token, p_sale: s.id, p_to: Number(s.pay_card) ? 'cash' : 'card'}).then(x => { const i = list.findIndex(z => z.id === x.id); if (i >= 0) list[i] = x; if ($('#hv')) one(); toast(`صارت ${Number(x.pay_card) ? 'فيزا' : 'نقدي'}: ${money(x.total)}`); }).catch(e => { if (e.ended) return; toast(e.offline ? 'التصحيح يحتاج اتصالاً بالإنترنت' : e.message); if ($('#hv')) one(); }); }
     else if (b.dataset.hvp) { const keep = store.get('pos_print', true); store.set('pos_print', true); printReceipt(list[hi]); store.set('pos_print', keep); } };
   hd.onchange = () => { hq.value = ''; load(); }; $('#hPrev').onclick = () => step(-1); $('#hNext').onclick = () => step(1); $('#hLast').onclick = () => { hd.value = ''; hq.value = ''; load(); };
   let wt; hq.oninput = () => { clearTimeout(wt); wt = setTimeout(load, 350); }; hq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(wt); load(); } };
@@ -1109,7 +1113,10 @@ async function flush(){
   finally { flushing = false; }
 }
 function tick(){ const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); }
-setInterval(tick, 15000); setInterval(flush, 20000); setInterval(() => { if (S && $('.app') && !cart.length) loadCatalog(true); }, 5 * 60000);
+setInterval(tick, 15000);
+// a till left open is closed by the office at midnight: say so before, and show the opening screen after
+let midAsk = 0; setInterval(() => { if (!S || !SHIFT) return; const d = new Date(), k = d.getHours() * 60 + d.getMinutes(); if (k >= 1430 && todayIso() === SHIFT.day && midAsk !== SHIFT.id) { midAsk = SHIFT.id; toast('تُغلق نقطة البيع تلقائياً الساعة 12 — أغلقها الآن وعُدّ النقد', true); }
+  if (k >= 1 && todayIso() > SHIFT.day && !cart.length && !queue.length && !$('#dlg').innerHTML) loadCatalog(true); }, 60000); setInterval(flush, 20000); setInterval(() => { if (S && $('.app') && !cart.length) loadCatalog(true); }, 5 * 60000);
 window.addEventListener('online', flush);
 // one key sells for cash and prints, another sells for cash without printing; the browser's own F5 / Ctrl+R never reloads the till
 function quickCash(noprint){
