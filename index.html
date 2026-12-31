@@ -289,8 +289,13 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 .dlg{border-radius:8px;box-shadow:0 16px 40px rgba(20,30,50,.28)}.ov{background:rgba(20,28,42,.5)}.box,.btn2,.hx-side,.hx-items,.hx-top input,.hx-top button{border-width:1px;border-radius:6px}.settle td,table.hist th,table.hist td{border-bottom-style:solid}.settle tr.big td{border-top:1px solid var(--ink)}table.hist th{border-bottom:1px solid var(--line)}
 .hx-list button{border-inline-start:0}.hx-total{background:var(--sunk);color:var(--ink);border-radius:6px}.hx-total b{color:var(--ink)}.hx-last.on{background:var(--sun-soft);border-color:var(--blue);color:var(--blue)}
 .toast{border-radius:6px;background:var(--ink);color:#fff}
+/* the branch forms inside the till, and what stops the closing */
+.mv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mv button{border:1px solid var(--line);border-radius:6px;background:#fff;min-height:92px;font-weight:600;font-size:1.05rem;color:var(--ink);display:grid;place-items:center;gap:4px;padding:10px;position:relative}.mv button:active{background:var(--sunk)}.mv svg{width:30px;height:30px;fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mv i{position:absolute;top:8px;inset-inline-start:8px;font-style:normal;background:var(--bad);color:#fff;border-radius:99px;min-width:24px;padding:1px 7px;font-size:.85rem}
+.dlg.frame{width:min(980px,96vw);height:94vh;padding:0;overflow:hidden;gap:0}.dlg.frame iframe{border:0;width:100%;flex:1;min-height:0;background:#f1f3f6}
+.stops{border:1px solid #e0b4af;background:var(--bad-soft);border-radius:6px;padding:10px 14px;display:grid;gap:4px}.stops b{color:var(--bad)}.stops ul{margin:0;padding-inline-start:18px}
+.qrb{display:grid;place-items:center;gap:8px;text-align:center}.qrb svg{width:min(260px,60vw);height:auto;border:1px solid var(--line);border-radius:6px}
 /* the buttons of a window stay in sight on a small screen */
-.dlg-foot{position:sticky;bottom:0;background:var(--paper);padding-block:8px;z-index:2}
+.dlg-foot{position:sticky;bottom:0;background:var(--paper);padding:8px 0 18px;margin-bottom:-20px;z-index:2}
 @media (max-width:1180px){.tbtn{font-size:.86rem;padding-inline:9px;white-space:nowrap}.tbtn kbd{display:none}.top{gap:7px}}
 </style>
 </head>
@@ -305,7 +310,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.22',
+  VERSION: '2.30',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -497,6 +502,21 @@ function shrinkPhoto(file){
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('تعذّر قراءة الصورة')); }; img.src = url; });
 }
 // closing prints the settlement of this opening and signs out
+// ---- goods, transfers, waste, expenses, counts: the staff app's own forms, opened here with the cashier's sign-in
+const MV = [['purchase', 'بضاعة مستلمة', '<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>'], ['transfer', 'تحويل لفرع', '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'], ['waste', 'توالف', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'], ['expense', 'مصروف', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'], ['count', 'جرد', '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'], ['stock', 'المخزون', '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'], ['lists', 'السجل', '<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>'], ['receipts', 'صور ناقصة', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'], ['notices', 'إشعارات', '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>']];
+async function moves(){
+  if ($('#dlg').innerHTML) return; const draw = td => { dialog(`<h2>البضاعة والجرد</h2><div class="mv">${MV.map(([k, t, p]) => { const n = td ? k === 'receipts' ? td.receipts : k === 'notices' ? td.notices : k === 'count' ? (td.count_due || []).length : 0 : 0; return `<button type="button" data-mv="${k}">${Number(n) ? `<i class="num">${n}</i>` : ''}<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${t}</button>`; }).join('')}</div><div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">رجوع</button></div>`, 'wide'); $('#dNo').onclick = closeDlg; $('.mv').onclick = e => { const b = e.target.closest('[data-mv]'); if (!b) return; b.dataset.mv === 'receipts' ? phoneQr() : openForm(b.dataset.mv); }; };
+  draw(null); try { const td = await rpc('m_todo', {p_token: S.token}); if ($('.mv')) draw(td); } catch (e) {}
+}
+function openForm(k){ store.set('pos_session', S); dialog(`<iframe title="البضاعة والجرد" src="m/index.html?embed=${k}"></iframe>`, 'frame'); const f = $('.dlg.frame iframe'); f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }
+// the picture is taken by phone: this code opens the staff app on that very receipt
+function phoneQr(id, title){
+  const url = new URL('m/' + (id ? '#r=' + id : ''), location.href.split(/[?#]/)[0]).href, qr = typeof qrcode === 'function' ? qrSvg(url) : '';
+  dialog(`<div class="qrb"><h2>${title || 'الصور تؤخذ من الهاتف'}</h2>${qr || ''}<div>${id ? 'امسح الرمز بكاميرا هاتفك لتصوير الإيصال الآن.' : 'امسح الرمز بكاميرا هاتفك وافتح «صور ناقصة».'}</div><div class="muted" style="font-size:.92rem">${id ? 'أو لاحقاً من تطبيق الموظفين: «صور ناقصة». لا تُغلق نقطة البيع قبل تصويره.' : ''}</div></div><div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn1" id="dYes">تم</button></div>`); $('#dYes').onclick = closeDlg; $('#dYes').focus();
+}
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.kz || !$('.dlg.frame')) return; const m = e.data; if (m.ended) { signOut(true); return; }
+  if (m.saved === 'purchase' && !m.late) { phoneQr(m.id, 'حُفظت البضاعة — صوّر الإيصال'); return; } closeDlg();
+  if (m.saved) toast({purchase: 'حُفظت البضاعة — صوّر الإيصال عندما يصل', expense: 'حُفظ المصروف — بانتظار اعتماد المدير', waste: 'أُرسل التالف — صوّره من هاتفك', count: Number(m.missing) ? `حُفظ الجرد — باقي ${m.missing} صنف` : 'حُفظ الجرد'}[m.saved] || 'حُفظ'); });
 async function closePos(){
   if ($('#dlg').innerHTML) return;
   if (cart.length) { toast('أنهِ الفاتورة الحالية أو ألغِها أولاً', true); return; }
@@ -506,10 +526,14 @@ async function closePos(){
   let st; try { st = await rpc('pos_settlement', {p_token: S.token}); } catch (e) { if (!e.ended) toast(e.message, true); return; }
   const rows = x => `<tr><td>عدد الفواتير</td><td class="num">${x.n}</td></tr><tr><td>نقدي <span class="muted">(${x.n_cash})</span></td><td class="num">${money(Number(x.cash) + Number(x.ret_cash || 0))}</td></tr><tr><td>فيزا <span class="muted">(${x.n_card})</span></td><td class="num">${money(Number(x.card) + Number(x.ret_card || 0))}</td></tr>${Number(x.n_ret) ? `<tr><td>مرتجعات <span class="muted">(${x.n_ret})</span></td><td class="num">−${money(x.ret)}</td></tr>` : ''}<tr class="big"><td>${Number(x.n_ret) ? 'صافي المبيعات' : 'إجمالي المبيعات'}</td><td class="num">${money(x.total)}</td></tr>${Number(x.n_ret) ? `<tr><td class="muted">منها نقدي بعد المرتجع</td><td class="num">${money(x.cash)}</td></tr>${Number(x.ret_card) ? `<tr><td class="muted">منها فيزا بعد المرتجع</td><td class="num">${money(x.card)}</td></tr>` : ''}` : ''}`;
   const card = Number(st.card) > 0; let photo = null;
+  const B = {receipts: [], waste: [], visa: [], counts: [], ...(st.blocks || {})}, stops = [...B.receipts.map(x => `إيصال ${esc(x.supplier)} (${dmy(x.day)}) بلا صورة`), ...B.waste.map(x => `توالف ${esc(x.name)} بلا صورة`), ...B.visa.map(x => `ورقة تسوية فيزا ${dmy(x.day)} بلا صورة`), ...B.counts.map(x => `${x.kind === 'weekly' ? 'جرد الدواجن الأسبوعي' : 'جرد نهاية الشهر'} — باقي ${x.missing} صنف`)]; let sureCash = false;
   dialog(`<h2>إغلاق نقطة البيع</h2><div class="info"><span>الفرع</span><b>${esc(st.branch)}</b><span>الموظف</span><b>${esc(st.cashier)}</b><span>تاريخ المبيعات</span><b class="num">${dmy(st.day)}</b></div>
     <table class="settle">${rows(st)}</table>
     ${card ? `<div class="box"><b>تسوية جهاز الفيزا</b><div class="muted" style="font-size:.9rem">اعمل تسوية (ترحيل) على جهاز الفيزا. يجب أن يطابق مجموعها ${money(st.card)}.</div>
       <div class="muted" style="font-size:.95rem;color:var(--ink)">بعد الإغلاق صوّر ورقة التسوية من تطبيق الموظفين على هاتفك: «ورقة تسوية الفيزا».</div></div>` : ''}
+    ${st.ask_cash ? `<div class="fld"><label for="cC"><b>عُدّ النقد الموجود معك الآن</b></label><input class="bigin" id="cC" inputmode="decimal" autocomplete="off" placeholder="0.00" style="font-size:1.4rem;padding:8px"></div>` : ''}
+    ${stops.length ? `<div class="stops"><b>لا يمكن الإغلاق قبل إكمال:</b><ul>${stops.map(x => `<li>${x}</li>`).join('')}</ul><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn2" id="sGo" style="min-height:44px;padding:6px 14px">${B.counts.length ? 'إدخال الجرد' : 'رمز الهاتف للتصوير'}</button><label class="chk"><input type="checkbox" id="mOn"> <b>إغلاق بموافقة مدير الفروع</b></label></div>
+      <div id="mBox" hidden style="display:grid;gap:8px"><div class="fld"><label for="mU">اسم دخول المدير</label><input id="mU" autocapitalize="none" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:left"></div><div class="fld"><label for="mP">كلمة مرور المدير</label><input id="mP" type="password" autocomplete="off" dir="ltr" style="text-align:left"></div><div class="fld"><label for="mR">سبب السماح</label><input id="mR" autocomplete="off"></div></div></div>` : ''}
     <div class="box"><label class="chk"><input type="checkbox" id="hOn"> <b>تسليم الصندوق لكاشير آخر</b></label>
       <div id="hBox" hidden><div class="muted" style="font-size:.9rem;margin:6px 0">الكاشير المستلم يكتب اسم دخوله وكلمة مروره بنفسه: بذلك يقرّ باستلام النقد وتنتقل العهدة إليه.</div>
         <div class="fld"><label for="hU">اسم دخول المستلم</label><input id="hU" autocapitalize="none" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:left"></div>
@@ -517,16 +541,20 @@ async function closePos(){
       <div class="muted" id="hNote" style="font-size:.9rem;margin-top:6px">بدون تسليم: <b>يُغلق يوم الفرع</b> ولا تُفتح نقطة البيع بعدها إلا بموافقة المدير أو الإدارة، ويبقى النقد بعهدتك حتى يستلمه مدير الفروع.</div></div>
     <div class="err" id="ce" hidden></div>
     <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn1" id="cPrint" style="grid-column:1/-1">طباعة التسوية وإغلاق يوم الفرع</button><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button></div>`);
+  if ($('#mOn')) { $('#mBox').style.display = 'none'; $('#mBox').hidden = false; $('#mOn').onchange = e => { $('#mBox').style.display = e.target.checked ? 'grid' : 'none'; if (e.target.checked) $('#mU').focus(); }; $('#sGo').onclick = () => B.counts.length ? openForm('count') : phoneQr(B.receipts[0] && B.receipts[0].id, 'صوّر الناقص من هاتفك'); }
+  if ($('#cC')) { $('#cC').oninput = () => { sureCash = false; }; $('#cC').focus(); }
   $('#hOn').onchange = e => { $('#hBox').hidden = !e.target.checked; $('#hNote').hidden = e.target.checked; $('#cPrint').textContent = e.target.checked ? 'طباعة التسوية وتسليم الصندوق' : 'طباعة التسوية وإغلاق يوم الفرع'; if (e.target.checked) $('#hU').focus(); };
   const go = async print => { const er = $('#ce'), fail = m => { er.textContent = m; er.hidden = false; }; er.hidden = true;
     const p = {};
+    if ($('#cC')) { const c = Number(digits($('#cC').value.trim()).replace(',', '.')); if ($('#cC').value.trim() === '' || !(c >= 0)) { fail('عُدّ النقد الموجود معك واكتبه'); $('#cC').focus(); return; } p.counted = r3(c); const df = r3(c - Number(st.expected)); if (Math.abs(df) >= 0.01 && !sureCash) { sureCash = true; fail(`المطلوب ${money(st.expected)} والمعدود ${money(c)} — ${df < 0 ? 'عجز' : 'زيادة'} ${money(Math.abs(df))}. أعد العدّ، أو اضغط الإغلاق مرة أخرى ${df < 0 ? 'ويبقى العجز بعهدتك' : ''}.`); return; } }
+    if (stops.length) { if (!$('#mOn').checked) { fail('أكمل الناقص، أو اطلب موافقة مدير الفروع'); return; } if (!$('#mU').value.trim() || !$('#mP').value || !$('#mR').value.trim()) { fail('اكتب اسم دخول المدير وكلمة مروره وسبب السماح'); return; } p.manager_user = $('#mU').value; p.manager_pass = $('#mP').value; p.manager_reason = $('#mR').value; }
     if (card) p.visa_later = true;   // the till has no camera: the slip is photographed from the staff phone app
     if ($('#hOn').checked) { if (!$('#hU').value.trim() || !$('#hP').value) { fail('اكتب اسم دخول المستلم وكلمة مروره'); return; } p.handover_user = $('#hU').value; p.handover_pass = $('#hP').value; }
     ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = true);
-    try { const fin = await rpc('pos_close', {p_token: S.token, p}); if (print) printSettlement(fin);
+    try { const fin = await rpc('pos_close', {p_token: S.token, p}); if (fin.error) { fail(fin.error); ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = false); return; } if (print) printSettlement(fin);
       const msg = fin.handed != null ? `سُلّم الصندوق (${money(fin.handed)}) إلى ${fin.handed_to}` : Number(fin.balance) > 0 ? `بعهدتك ${money(fin.balance)} نقداً — سلّمها لمدير الفروع` : 'أُغلقت نقطة البيع';
       setTimeout(() => { signOut(); toast(msg); }, print ? 400 : 0); }
-    catch (e) { if (e.ended) return; fail(String(e.message).replace(/^.*VISA_PHOTO:\s*/, '')); ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = false); } };
+    catch (e) { if (e.ended) return; fail(String(e.message).replace(/^.*(VISA_PHOTO|COUNT_CASH|CLOSE_BLOCKED):\s*/, '')); ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = false); } };
   $('#dNo').onclick = closeDlg; $('#cPrint').onclick = () => go(true); $('#cOnly').onclick = () => go(false);
 }
 function printSettlement(x){
@@ -538,6 +566,7 @@ function printSettlement(x){
     <table><tr><td>عدد الفواتير</td><td class="l">${x.n}</td></tr><tr><td>نقدي (${x.n_cash})</td><td class="l">${money(Number(x.cash) + Number(x.ret_cash || 0))}</td></tr><tr><td>فيزا (${x.n_card})</td><td class="l">${money(Number(x.card) + Number(x.ret_card || 0))}</td></tr>
     ${Number(x.tax) ? `<tr><td>منها ضريبة المبيعات</td><td class="l">${money(x.tax)}</td></tr>` : ''}${Number(x.n_ret) ? `<tr><td>مرتجعات (${x.n_ret})</td><td class="l">-${money(x.ret)}</td></tr>` : ''}<tr class="tot"><td>${Number(x.n_ret) ? 'صافي المبيعات' : 'إجمالي المبيعات'}</td><td class="l">${money(x.total)} JD</td></tr>${Number(x.n_ret) ? `<tr><td>منها نقدي بعد المرتجع</td><td class="l">${money(x.cash)}</td></tr>${Number(x.ret_card) ? `<tr><td>منها فيزا بعد المرتجع</td><td class="l">${money(x.card)}</td></tr>` : ''}` : ''}</table><hr>
     <table>${x.handed != null ? `<tr><td>سُلّم الصندوق إلى</td><td class="l" style="direction:rtl">${esc(x.handed_to)}</td></tr><tr><td>النقد المسلَّم</td><td class="l">${money(x.handed)}</td></tr>` : `<tr><td>نقد بعهدة الموظف</td><td class="l">${money(x.balance)}</td></tr>`}
+    ${x.counted != null ? `<tr><td>النقد المعدود</td><td class="l">${money(x.counted)}</td></tr>${Math.abs(x.counted - x.expected) >= 0.01 ? `<tr><td>${x.counted < x.expected ? 'عجز بعهدة الموظف' : 'زيادة'}</td><td class="l">${money(Math.abs(x.counted - x.expected))}</td></tr>` : ''}` : ''}
     ${Number(x.card) ? `<tr><td>تسوية الفيزا</td><td class="l" style="direction:rtl">${x.visa_photo_id ? 'مصوّرة' : 'الصورة لاحقاً'}</td></tr>` : ''}
     <tr><td>توقيع الموظف</td><td class="l">____________</td></tr><tr><td>توقيع المستلم</td><td class="l">____________</td></tr></table>`;
   try { window.print(); } catch (e) {}
@@ -553,7 +582,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bFull" aria-label="ملء الشاشة" title="ملء الشاشة (F11)">${FULL_IC}</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bMv">البضاعة والجرد</button><button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bFull" aria-label="ملء الشاشة" title="ملء الشاشة (F11)">${FULL_IC}</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane bill" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -598,7 +627,7 @@ function shell(){
   $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
   $('#bDrawer').onclick = openDrawer; $('#bFull').onclick = fullScreen;
   $('#bHist').onclick = () => history();
-  $('#bTr').onclick = transfers; pollTransfers();
+  $('#bTr').onclick = transfers; $('#bMv').onclick = moves; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
   $('#bReturn').onclick = returnFlow;
   sel = null; renderHeld(); applyKeys(); renderCart(); tick(); renderQueue(); sc.focus();
