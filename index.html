@@ -305,7 +305,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.21',
+  VERSION: '2.22',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -362,7 +362,7 @@ let cart = [];                                // [{p, qty, barcode}]
 let ui = { root: null, sub: null, q: '', hi: 0 };
 let queue = store.get('pos_queue', []);       // sales waiting for the internet
 let SHIFT = S && S.shift || null;             // the opening of the point of sale: {id, day, …}
-const KEY_DEFAULT = {cash: 'F2', card: 'F3', find: 'F4', qty: 'F6', receipts: 'F7', hold: 'F8', held: 'F9', del: 'F10', cancel: '', close: '', drawer: 'Insert'};
+const KEY_DEFAULT = {quick: 'F5', quiet: '', cash: 'F2', card: 'F3', find: 'F4', qty: 'F6', receipts: 'F7', hold: 'F8', held: 'F9', del: 'F10', cancel: '', close: '', drawer: 'Insert'};
 let KEYS = {...KEY_DEFAULT, ...store.get('pos_keys', {})};   // set from the dashboard
 const dmy = d => String(d || '').split('-').reverse().join('/');
 const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -545,7 +545,7 @@ function printSettlement(x){
 // the keyboard keys chosen in the dashboard, shown on their buttons
 const ACTIONS = { cash: () => pay('cash'), card: () => pay('card'), find: () => openSearch(''), qty: () => { const q = $('#qty'); q.focus(); q.select(); }, receipts: () => history(),
   hold: () => hold(), held: () => heldList(), cancel: () => $('#pClear').click(), close: () => closePos(), drawer: () => openDrawer() };
-function applyKeys(){ document.querySelectorAll('kbd[data-key]').forEach(k => { k.textContent = (KEYS[k.dataset.key] || '') + (k.dataset.key === 'cash' && !Object.values(KEYS).includes('F5') ? (KEYS.cash ? ' · F5' : 'F5') : ''); }); }
+function applyKeys(){ document.querySelectorAll('kbd[data-key]').forEach(k => { k.textContent = [KEYS[k.dataset.key], k.dataset.key === 'cash' ? KEYS.quick : ''].filter(Boolean).join(' · '); }); }
 let sel = null;            // the line whose quantity is being typed
 let active = 'scan';       // the field the number pad types into: 'scan' or 'qty'
 let fresh = true;          // the next digit replaces what the quantity field shows
@@ -553,7 +553,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bFull">ملء الشاشة<kbd>F11</kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bFull" aria-label="ملء الشاشة" title="ملء الشاشة (F11)">${FULL_IC}</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane bill" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -596,7 +596,7 @@ function shell(){
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
   $('#bOut').onclick = closePos;
   $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
-  $('#bDrawer').onclick = openDrawer; $('#bFull').onclick = fullScreen; if (fullNow()) $('#bFull').firstChild.textContent = 'تصغير الشاشة';
+  $('#bDrawer').onclick = openDrawer; $('#bFull').onclick = fullScreen;
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
@@ -801,7 +801,7 @@ function pay(kind){
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') closeDlg(); };
   $('#dNo').onclick = closeDlg; $('#dYes').onclick = go; upd(); inp.focus(); inp.select();
 }
-let saving = false;
+let saving = false, quiet = false;      // quiet: this sale is saved without printing
 async function finish(pm){
   if (saving) return; saving = true;
   const yes = $('#dYes'); if (yes) { yes.disabled = true; yes.textContent = 'جارٍ الحفظ…'; }
@@ -820,12 +820,12 @@ async function finish(pm){
     else if (/PRICE_CHANGED/.test(e.message || '')) { closeDlg(); await loadCatalog(true).catch(() => {}); beep(false);
       const dd = dialog(`<h2>تغيّر السعر</h2><div class="box">${esc(String(e.message).replace(/^.*PRICE_CHANGED:\s*/, ''))}</div><div class="amount"><span>الإجمالي الجديد</span><span class="num">${money(total())}</span></div><div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn1" id="dYes">تم، أكمل</button></div>`); $('#dYes').onclick = closeDlg; $('#dYes').focus(); }
     else { if (yes) { yes.disabled = false; yes.textContent = 'حفظ وطباعة'; } if (!e.ended) toast(e.message, true); }
-  } finally { saving = false; }
+  } finally { saving = false; quiet = false; }
 }
 function done(sale, offline){
   cart = []; sel = null; closeDlg(); deselect(); renderCart();
   // the tax QR comes back from the national e-invoicing system a moment after the sale is saved: wait for it briefly, then print
-  if (!offline && sale.einv && sale.einv.status === 'pending' && !sale.einv.qr) { toast('بانتظار رمز الفوترة لطباعة الفاتورة…'); waitQr(sale).then(printReceipt); } else printReceipt(sale);
+  if (quiet) {} else if (!offline && sale.einv && sale.einv.status === 'pending' && !sale.einv.qr) { toast('بانتظار رمز الفوترة لطباعة الفاتورة…'); waitQr(sale).then(printReceipt); } else printReceipt(sale);
   const change = sale.cash_given != null ? r3(sale.cash_given - sale.pay_cash) : 0;
   toast(offline ? 'لا إنترنت — حُفظت الفاتورة على الجهاز وستُرسل تلقائياً' : `حُفظت ${sale.number}` + (change > 0 ? ` · الباقي ${money(change)}` : ''), offline);
 }
@@ -1082,14 +1082,20 @@ async function flush(){
 function tick(){ const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); }
 setInterval(tick, 15000); setInterval(flush, 20000); setInterval(() => { if (S && $('.app') && !cart.length) loadCatalog(true); }, 5 * 60000);
 window.addEventListener('online', flush);
-// F5 (and Ctrl+R) never reloads the till: F5 opens the cash payment, and pressed again it saves and prints
+// one key sells for cash and prints, another sells for cash without printing; the browser's own F5 / Ctrl+R never reloads the till
+function quickCash(noprint){
+  if (saving) return; if ($('#pv')) { if (!$('#dYes').disabled) { quiet = !!noprint; $('#dYes').click(); } return; }
+  if ($('#dlg').innerHTML) return; if (!cart.length) { beep(false); toast('الفاتورة فارغة', true); return; }
+  if (sel !== null && cart[sel] && isScan($('#qty').value)) { enterQty(); return; }
+  quiet = !!noprint; finish({pay: 'cash', cash_given: total()});
+}
 document.addEventListener('keydown', e => {
-  const f5 = e.key === 'F5', reload = f5 || ((e.ctrlKey || e.metaKey) && e.code === 'KeyR'); if (!reload) return;
-  e.preventDefault(); if (!f5 || e.repeat || e.ctrlKey || e.shiftKey || !$('.app') || saving || Object.values(KEYS).includes('F5')) return;
-  if (!$('#dlg').innerHTML) { e.stopImmediatePropagation(); if (!cart.length) { beep(false); toast('الفاتورة فارغة', true); } else pay('cash'); }
-  else if ($('#pv') && !$('#dYes').disabled) { e.stopImmediatePropagation(); $('#dYes').click(); }
+  const reload = e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.code === 'KeyR'); if (reload) e.preventDefault();
+  const k = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.key.length > 1 && (KEYS.quick === e.key ? 'quick' : KEYS.quiet === e.key ? 'quiet' : null); if (!k) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !$('.app')) return; quickCash(k === 'quiet');
 }, true);
 // full screen by touch; the keyboard's own F11 works as well. Esc keeps closing windows instead of leaving the full screen
+const FULL_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const fullNow = () => !!document.fullscreenElement;
 async function fullScreen(){
   try {
@@ -1098,7 +1104,7 @@ async function fullScreen(){
     await document.documentElement.requestFullscreen({navigationUI: 'hide'}); if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['Escape']).catch(() => {});
   } catch (e) { toast('هذا المتصفح لا يسمح بملء الشاشة من الزر — اضغط F11', true); }
 }
-document.addEventListener('fullscreenchange', () => { const b = $('#bFull'); if (b) b.firstChild.textContent = fullNow() ? 'تصغير الشاشة' : 'ملء الشاشة'; const s = $('#scan'); if (s && !$('#dlg').innerHTML) s.focus(); });
+document.addEventListener('fullscreenchange', () => { const s = $('#scan'); if (s && !$('#dlg').innerHTML) s.focus(); });
 document.addEventListener('keydown', e => {
   if (!$('.app')) return;
   const open = !!$('#dlg').innerHTML;
