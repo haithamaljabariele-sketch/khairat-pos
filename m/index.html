@@ -70,7 +70,7 @@ button:focus-visible,a:focus-visible,label.btn2:focus-within{outline:2px solid v
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.10';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.11';
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r3 = v => Math.round((Number(v) || 0) * 1000) / 1000;
@@ -299,7 +299,7 @@ function expense(){
 async function count(){
   let book = null; if (H.can_stock) { try { book = await T('m_stock'); } catch (e) { if (e.ended) return; } }
   const cid = uid(); const du = (TD && TD.count_due) || [];
-  let knd = du.some(x => x.kind === 'monthly') ? 'monthly' : du.some(x => x.kind === 'weekly') ? 'weekly' : 'day_end';
+  let knd = du.some(x => x.kind === 'weekly') ? 'weekly' : du.some(x => x.kind === 'monthly') ? 'monthly' : 'day_end';   // the till waits for the weekly one
   page('جرد', `<div class="seg" id="ck">${Object.keys(KN).map(k => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === knd}">${KN[k]}${du.some(x => x.kind === k) ? ' · مطلوب' : ''}</button>`).join('')}</div><div class="fld"><input id="cq" placeholder="بحث باسم الصنف" autocomplete="off"></div><p class="muted" style="font-size:.9rem">اكتب الكمية الموجودة فعلاً لكل صنف تعدّه؛ ما تتركه فارغاً لا يتغيّر. بعد الحفظ يصبح رصيد الصنف ما كتبته.</p><div id="ct"></div>
     <div class="err" id="fe" hidden></div><button class="btn" type="button" id="sv">حفظ الجرد</button>`, true);
   const val = {};
