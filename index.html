@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
 <style>
 /* Palette comes from the company logo: its blue, its green, and the yellow sun.
@@ -268,6 +268,30 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
   .toast.ok::before{content:"✓";display:inline-grid;place-items:center;width:21px;height:21px;margin-inline-end:8px;border-radius:50%;background:var(--navy-d);color:var(--sun);font-size:.8rem;font-weight:700;vertical-align:-3px;animation:kxtick .42s cubic-bezier(.34,1.56,.64,1)}
   @keyframes kxtick{0%{transform:scale(0)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
 }
+/* kz till · same places, quieter dress: white paper, one blue, green only for taking money */
+:root{--navy:#19212e;--navy-d:#19212e;--blue:#1d4f91;--blue-soft:#e6edf7;--green:#1c7a45;--green-d:#166338;--green-soft:#e5f3ea;--sun:#1d4f91;--sun-soft:#e6edf7;--counter:#eceff3;--sunk:#f1f3f6;--line:#d5dbe3;--ink:#19212e;--muted:#56627a;--bad:#b23327;--bad-soft:#fbe9e7;--font:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+:focus-visible{outline-color:#1d4f91}
+.top{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}.top .who span{opacity:1;color:var(--muted)}.top .clock{font-weight:500;color:var(--muted)}
+.tbtn{color:var(--ink);border:1px solid var(--line);border-radius:6px;font-weight:500}.tbtn:active{background:var(--sunk)}.tbtn.close{background:#fff;border-color:var(--ink);color:var(--ink)}
+.tbtn.alert,.pillq{background:#fff1d6;border-color:#dca94a;color:#6b4400}
+.bill{border-radius:6px;box-shadow:none;border:1px solid var(--line)}.bhead{border-bottom:1px solid var(--line);background:var(--sunk);font-weight:500}
+.line{border-bottom:1px solid #e6eaef;border-inline-start:0}.line.sel{background:var(--sun-soft)}.line .ix{padding-inline-start:4px}
+.grand{background:#fff;color:var(--ink);border-top:1px solid var(--line)}.grand::before{display:none}.grand .num{color:var(--ink)}.grand .cnt,.grand b,.grand .cur{opacity:1;color:var(--muted)}@keyframes bump{0%{transform:scale(1.06)}100%{transform:none}}
+.pay button,.big-btn,.btn1{border-radius:6px;box-shadow:none}.pay .cash,.pay .card{box-shadow:none}.pay button:active,.big-btn:active,.btn1:active,.pad button:active,.fn button:active,.keys button:active,.quick button:active{transform:none;filter:brightness(.92)}
+.entry input,.fld input,.fld select,.hbar input,.shead input,.bigin{border-width:1px;border-color:var(--line);border-radius:6px}.entry input.on,.shead input,.bigin,.fld input:focus,.fld select:focus,.hbar input:focus,.hx-top input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,79,145,.18)}
+.qhint{color:var(--muted)}
+.pad button,.fn button,.keys button,.quick button{border:1px solid var(--line);border-radius:6px;box-shadow:none;background:#fff}.pad button:active,.keys button:active,.quick button:active{background:var(--sunk)}
+.pad .fnk{background:var(--sunk);box-shadow:none;color:var(--ink)}.pad .ent,.pad .ent:active{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:none}
+.fn button .ic{color:var(--muted)}.fn .find{background:#fff;color:var(--ink);border-color:var(--blue);box-shadow:none}.fn .find .ic{color:var(--blue)}.fn .has{background:#fff1d6;border-color:#dca94a;box-shadow:none}
+.tile{border:1px solid var(--line);background:#fff;padding-bottom:10px;min-height:92px}.tile .p{background:none;margin:0;padding:0;color:var(--blue)}.tile .p small{color:var(--muted);opacity:1}.tile.sel{box-shadow:0 0 0 2px var(--blue);border-color:var(--blue)}
+.chipb{border-width:1px;border-radius:6px}.chipb[aria-pressed="true"]{background:var(--sun-soft);border-color:var(--blue);color:var(--blue);font-weight:600}
+.login{background:var(--counter)}.login-card{border:1px solid var(--line);border-radius:8px;box-shadow:none}.err{border-inline-start:0}
+.dlg{border-radius:8px;box-shadow:0 16px 40px rgba(20,30,50,.28)}.ov{background:rgba(20,28,42,.5)}.box,.btn2,.hx-side,.hx-items,.hx-top input,.hx-top button{border-width:1px;border-radius:6px}.settle td,table.hist th,table.hist td{border-bottom-style:solid}.settle tr.big td{border-top:1px solid var(--ink)}table.hist th{border-bottom:1px solid var(--line)}
+.hx-list button{border-inline-start:0}.hx-total{background:var(--sunk);color:var(--ink);border-radius:6px}.hx-total b{color:var(--ink)}.hx-last.on{background:var(--sun-soft);border-color:var(--blue);color:var(--blue)}
+.toast{border-radius:6px;background:var(--ink);color:#fff}
+/* the buttons of a window stay in sight on a small screen */
+.dlg-foot{position:sticky;bottom:0;background:var(--paper);padding-block:8px;z-index:2}
+@media (max-width:1180px){.tbtn{font-size:.86rem;padding-inline:9px;white-space:nowrap}.tbtn kbd{display:none}.top{gap:7px}}
 </style>
 </head>
 <body>
@@ -281,7 +305,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.19',
+  VERSION: '2.21',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -492,8 +516,7 @@ async function closePos(){
         <div class="fld" style="margin-top:8px"><label for="hP">كلمة مرور المستلم</label><input id="hP" type="password" autocomplete="off" dir="ltr" style="text-align:left"></div></div>
       <div class="muted" id="hNote" style="font-size:.9rem;margin-top:6px">بدون تسليم: <b>يُغلق يوم الفرع</b> ولا تُفتح نقطة البيع بعدها إلا بموافقة المدير أو الإدارة، ويبقى النقد بعهدتك حتى يستلمه مدير الفروع.</div></div>
     <div class="err" id="ce" hidden></div>
-    <button type="button" class="btn1" id="cPrint">طباعة التسوية وإغلاق يوم الفرع</button>
-    <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button></div>`);
+    <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn1" id="cPrint" style="grid-column:1/-1">طباعة التسوية وإغلاق يوم الفرع</button><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button></div>`);
   $('#hOn').onchange = e => { $('#hBox').hidden = !e.target.checked; $('#hNote').hidden = e.target.checked; $('#cPrint').textContent = e.target.checked ? 'طباعة التسوية وتسليم الصندوق' : 'طباعة التسوية وإغلاق يوم الفرع'; if (e.target.checked) $('#hU').focus(); };
   const go = async print => { const er = $('#ce'), fail = m => { er.textContent = m; er.hidden = false; }; er.hidden = true;
     const p = {};
@@ -522,7 +545,7 @@ function printSettlement(x){
 // the keyboard keys chosen in the dashboard, shown on their buttons
 const ACTIONS = { cash: () => pay('cash'), card: () => pay('card'), find: () => openSearch(''), qty: () => { const q = $('#qty'); q.focus(); q.select(); }, receipts: () => history(),
   hold: () => hold(), held: () => heldList(), cancel: () => $('#pClear').click(), close: () => closePos(), drawer: () => openDrawer() };
-function applyKeys(){ document.querySelectorAll('kbd[data-key]').forEach(k => { k.textContent = KEYS[k.dataset.key] || ''; }); }
+function applyKeys(){ document.querySelectorAll('kbd[data-key]').forEach(k => { k.textContent = (KEYS[k.dataset.key] || '') + (k.dataset.key === 'cash' && !Object.values(KEYS).includes('F5') ? (KEYS.cash ? ' · F5' : 'F5') : ''); }); }
 let sel = null;            // the line whose quantity is being typed
 let active = 'scan';       // the field the number pad types into: 'scan' or 'qty'
 let fresh = true;          // the next digit replaces what the quantity field shows
@@ -530,7 +553,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bFull">ملء الشاشة<kbd>F11</kbd></button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane bill" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -573,7 +596,7 @@ function shell(){
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
   $('#bOut').onclick = closePos;
   $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
-  $('#bDrawer').onclick = openDrawer;
+  $('#bDrawer').onclick = openDrawer; $('#bFull').onclick = fullScreen; if (fullNow()) $('#bFull').firstChild.textContent = 'تصغير الشاشة';
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
@@ -587,9 +610,13 @@ function deselect(){ sel = null; const q = $('#qty'); if (q) q.value = '1'; fres
 function select(i){ sel = i; renderCart(); const q = $('#qty'); q.value = r3(cart[i].qty); q.focus({preventScroll: true}); q.select(); fresh = true; }
 const qtyValue = () => { const v = r3(Number(digits($('#qty').value).replace(',', '.'))); return v > 0 ? v : null; };
 const qtyOk = (p, q) => { if (q === null) { toast('اكتب كمية صحيحة', true); beep(false); return false; }
+  if (q > 2000) { toast('الكمية كبيرة جداً — راجعها', true); beep(false); return false; }
   if (p.unit !== 'kg' && q !== Math.trunc(q)) { toast(`«${p.name}» يباع بالقطعة — اكتب عدداً صحيحاً`, true); beep(false); return false; } return true; };
+// a barcode or a scale label that was scanned while another field had the cursor
+const isScan = v => { const c = digits(String(v).trim()); return /^\d{5,}$/.test(c) && !!CAT && !!(byCode(c) || (c.length === 13 && scaleLabel(c))); };
 function enterQty(){
   const sc = $('#scan');
+  if (isScan($('#qty').value)) { sc.value = digits($('#qty').value.trim()); deselect(); renderCart(); enter(); return; }   // it is the next product, not a quantity
   if (sel !== null && cart[sel]) { const q = qtyValue(); if (!qtyOk(cart[sel].p, q)) { $('#qty').select(); fresh = true; return; }
     cart[sel].qty = q; cart[sel].fixed = null; deselect(); renderCart(); }
   else if (sc.value.trim()) { enter(); return; }        // the product is already typed: one press is enough
@@ -626,7 +653,7 @@ function enter(){
   const code = digits(raw), p = byCode(code);
   if (p) { const q = qtyValue(); if (!qtyOk(p, q)) { sc.select(); return; } sc.value = ''; add(p, q, code); sc.focus(); return; }      // the quantity typed before the scan
   const lab = scaleLabel(code);
-  if (lab && !lab.p) { beep(false); toast(`ملصق ميزان: رقم الصنف ${lab.num} غير معرّف في النظام — تضيفه الإدارة في «رقم الصنف على الميزان»`, true); sc.select(); return; }
+  if (lab && !lab.p) { beep(false); toast(`ملصق ميزان: رقم الصنف ${lab.num} غير موجود في الكاشير — إمّا ينتظر قبول المحاسبة، أو تضيفه الإدارة في «رقم الصنف على الميزان»`, true); sc.select(); return; }
   if (lab) {
     if (!(lab.total > 0)) { beep(false); toast('المبلغ على الملصق صفر — أعد الوزن', true); sc.select(); return; }
     if (!(Number(lab.p.price) > 0)) { beep(false); toast(`«${lab.p.name}» بلا سعر — لا يمكن حساب الوزن`, true); sc.select(); return; }
@@ -689,7 +716,7 @@ function qtyForm(i){
   const l = cart[i]; if (!l) return; sel = i; renderCart();
   const d = dialog(`<h2>كمية «${esc(l.p.name)}»${l.p.unit === 'kg' ? ' بالكيلو' : ''}</h2><input class="bigin" id="eq" inputmode="none" autocomplete="off" value="${r3(l.qty)}" aria-label="الكمية">${PAD}<div class="err" id="ee" hidden></div>
     <div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="dYes">تم</button></div>`), inp = $('#eq');
-  const go = () => { const v = r3(Number(digits(inp.value).replace(',', '.'))), er = $('#ee'), bad = !(v > 0) ? 'اكتب كمية صحيحة' : l.p.unit !== 'kg' && v !== Math.trunc(v) ? 'هذا الصنف يباع بالقطعة — اكتب عدداً صحيحاً' : '';
+  const go = () => { const v = r3(Number(digits(inp.value).replace(',', '.'))), er = $('#ee'), bad = !(v > 0) ? 'اكتب كمية صحيحة' : v > 2000 ? 'الكمية كبيرة جداً — راجعها' : l.p.unit !== 'kg' && v !== Math.trunc(v) ? 'هذا الصنف يباع بالقطعة — اكتب عدداً صحيحاً' : '';
     if (bad) { er.textContent = bad; er.hidden = false; inp.select(); return; } l.qty = v; l.fixed = null; closeDlg(); deselect(); renderCart(i); };
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; $('#dNo').onclick = () => { closeDlg(); deselect(); renderCart(); }; $('#dYes').onclick = go; padFor(d, inp); inp.focus(); inp.select();
 }
@@ -767,7 +794,8 @@ function pay(kind){
   const val = () => { const v = Number(digits(inp.value).replace(',', '.')); return isFinite(v) ? r3(v) : NaN; };
   const upd = () => { const v = val(), ok = v >= t; $('#pc').textContent = isNaN(v) ? '—' : money(Math.abs(v - t)); $('#pl').textContent = ok || isNaN(v) ? 'الباقي للعميل' : 'ناقص';
     $('#pa').className = 'amount ' + (ok ? 'change' : 'short'); $('#dYes').disabled = !ok; };
-  const go = () => { const v = val(); if (!(v >= t)) return; finish({pay: 'cash', cash_given: v}); };
+  const go = () => { if (isScan(inp.value)) { inp.value = money(t); inp.dataset.fresh = '1'; upd(); inp.select(); beep(false); toast('لم يُضف الصنف الممسوح — أنهِ الدفع أو اضغط رجوع ثم امسحه', true); return; }
+    const v = val(); if (!(v >= t)) return; if (v > t + 1000) { beep(false); toast('المبلغ المستلم كبير جداً — راجعه', true); inp.select(); return; } finish({pay: 'cash', cash_given: v}); };
   kp.bind(d); padHold(d); inp.oninput = () => { inp.dataset.fresh = '0'; upd(); };
   const q = d.querySelector('.quick'); if (q) q.onclick = e => { const v = e.target.dataset.v; if (v) { inp.value = money(v); inp.dataset.fresh = '1'; upd(); inp.focus(); } };
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') closeDlg(); };
@@ -778,7 +806,7 @@ async function finish(pm){
   if (saving) return; saving = true;
   const yes = $('#dYes'); if (yes) { yes.disabled = true; yes.textContent = 'جارٍ الحفظ…'; }
   const cn = codeNow(), payload = {code_n: cn || undefined, client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), shift_id: SHIFT.id, ...pm,
-    lines: cart.map(l => ({product_id: l.p.id, qty: l.qty, barcode: l.barcode || undefined, total: l.fixed ?? undefined, price: l.np ?? undefined, grant: l.grant ?? undefined}))};
+    lines: cart.map(l => ({product_id: l.p.id, qty: l.qty, barcode: l.barcode || undefined, total: l.fixed ?? undefined, price: l.np ?? undefined, shown: priceOf(l), grant: l.grant ?? undefined}))};
   // what is printed if the internet is down: the same lines at the prices on the screen
   const t = total(), local = {number: null, code: cn ? CODE.letter + '-' + cn : null, day: SHIFT.day, at: new Date().toISOString(), total: t, tax_total: taxOf(), branch: S.branch.name, cashier: S.user.name,
     pay_card: pm.pay === 'card' ? t : 0, pay_cash: pm.pay === 'card' ? 0 : t, cash_given: pm.cash_given ?? null,
@@ -787,8 +815,10 @@ async function finish(pm){
     const sale = await rpc('pos_save_sale', {p_token: S.token, p: payload}); codeSaw(sale);
     done(sale);
   } catch (e) {
-    if (e.offline) { queue.push({payload, local, uid: S.user.id, un: S.user.name, loc: S.branch.id}); store.set('pos_queue', queue); renderQueue(); done(local, true);
+    if (e.offline) { queue.push({payload: {...payload, offline: true}, local, uid: S.user.id, un: S.user.name, loc: S.branch.id}); store.set('pos_queue', queue); renderQueue(); done(local, true);
       if (store.get('pos_queue', []).length !== queue.length) toast('لم تُحفظ الفاتورة على هذا الجهاز — لا تغلق الصفحة حتى يعود الاتصال', true); }
+    else if (/PRICE_CHANGED/.test(e.message || '')) { closeDlg(); await loadCatalog(true).catch(() => {}); beep(false);
+      const dd = dialog(`<h2>تغيّر السعر</h2><div class="box">${esc(String(e.message).replace(/^.*PRICE_CHANGED:\s*/, ''))}</div><div class="amount"><span>الإجمالي الجديد</span><span class="num">${money(total())}</span></div><div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn1" id="dYes">تم، أكمل</button></div>`); $('#dYes').onclick = closeDlg; $('#dYes').focus(); }
     else { if (yes) { yes.disabled = false; yes.textContent = 'حفظ وطباعة'; } if (!e.ended) toast(e.message, true); }
   } finally { saving = false; }
 }
@@ -1052,6 +1082,23 @@ async function flush(){
 function tick(){ const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); }
 setInterval(tick, 15000); setInterval(flush, 20000); setInterval(() => { if (S && $('.app') && !cart.length) loadCatalog(true); }, 5 * 60000);
 window.addEventListener('online', flush);
+// F5 (and Ctrl+R) never reloads the till: F5 opens the cash payment, and pressed again it saves and prints
+document.addEventListener('keydown', e => {
+  const f5 = e.key === 'F5', reload = f5 || ((e.ctrlKey || e.metaKey) && e.code === 'KeyR'); if (!reload) return;
+  e.preventDefault(); if (!f5 || e.repeat || e.ctrlKey || e.shiftKey || !$('.app') || saving || Object.values(KEYS).includes('F5')) return;
+  if (!$('#dlg').innerHTML) { e.stopImmediatePropagation(); if (!cart.length) { beep(false); toast('الفاتورة فارغة', true); } else pay('cash'); }
+  else if ($('#pv') && !$('#dYes').disabled) { e.stopImmediatePropagation(); $('#dYes').click(); }
+}, true);
+// full screen by touch; the keyboard's own F11 works as well. Esc keeps closing windows instead of leaving the full screen
+const fullNow = () => !!document.fullscreenElement;
+async function fullScreen(){
+  try {
+    if (fullNow()) { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); await document.exitFullscreen(); return; }
+    if (innerHeight >= screen.height - 2) { toast('الشاشة كاملة الآن — للخروج اضغط F11'); return; }
+    await document.documentElement.requestFullscreen({navigationUI: 'hide'}); if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['Escape']).catch(() => {});
+  } catch (e) { toast('هذا المتصفح لا يسمح بملء الشاشة من الزر — اضغط F11', true); }
+}
+document.addEventListener('fullscreenchange', () => { const b = $('#bFull'); if (b) b.firstChild.textContent = fullNow() ? 'تصغير الشاشة' : 'ملء الشاشة'; const s = $('#scan'); if (s && !$('#dlg').innerHTML) s.focus(); });
 document.addEventListener('keydown', e => {
   if (!$('.app')) return;
   const open = !!$('#dlg').innerHTML;
