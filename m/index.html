@@ -77,13 +77,14 @@ body{font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}.
 .gsum{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-weight:600;color:var(--ink);margin-bottom:8px;min-height:52px}.gsum small{color:var(--muted);font-weight:500}.gsum small.d{color:var(--good)}
 .stick{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));z-index:3}
 .scn{position:fixed;inset:0;background:#10141c;z-index:20;display:flex;flex-direction:column}.scn-b{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}.scn-b canvas{touch-action:none;display:block}.scn-p{overflow:auto;padding:12px;align-content:start}.scn-p canvas{max-width:100%;height:auto;touch-action:auto;background:#fff}.scn-f{display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#fff}.scn-f label{display:grid;place-items:center;cursor:pointer}
+.sl summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:44px;align-items:center}.sl summary::-webkit-details-marker{display:none}.sl small{display:block;font-weight:400}.sl small.bad{color:var(--bad);font-weight:600}.sl[open] summary{border-bottom:1px solid var(--line);padding-bottom:8px}
 .shx{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.shp{border-inline-start:1px solid var(--line);padding-inline-start:12px;display:grid;place-items:center;text-align:center}.shp p{margin:0;font-size:.92rem}.shp .wt{color:var(--warn);font-weight:600}.shp button{border:0;background:none;padding:0;width:100%}.shp img{width:100%;max-height:260px;object-fit:contain;object-position:top}
 .shd{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center;gap:8px;margin-bottom:12px;font-size:1.15rem}.shz{position:fixed;inset:0;z-index:25;background:rgba(10,14,22,.9);overflow:auto;padding:12px;text-align:center}.shz img{max-width:100%}
 .emb .top{position:static}.emb .wrap{max-width:900px;padding-bottom:20px}
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.21';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.22';
 const SC = {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005};
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -104,7 +105,7 @@ async function rpc(fn, args){
   let t = ''; try { t = await res.text(); } catch (e) { throw {offline: true, message: 'الخادم لا يردّ الآن'}; } finally { clearTimeout(tm); } let j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
   if (!res.ok) { const msg = String((j && (j.message || j.hint)) || t || res.statusText); if (/SESSION_ENDED/.test(msg)) { out(true); throw {message: 'انتهت الجلسة', ended: true}; }
     if (res.status === 429 || res.status === 408 || (res.status >= 500 && !/^(XX|P0|2|F0|HV)/.test((j && j.code) || ''))) throw {offline: true, message: 'الخادم لا يردّ الآن'};
-    throw {message: msg}; }
+    throw {message: msg.replace(/^.*OUT_OF_BRANCH:\s*/, ''), away: /OUT_OF_BRANCH/.test(msg)}; }
   return j;
 }
 const T = (fn, extra) => rpc(fn, {p_token: S.token, ...(extra || {})}).then(r => { if (/save|declare|decide|receive|settle/.test(fn) && page.clean) page.clean(); return r; });
@@ -179,7 +180,7 @@ async function login(msg){
     <div class="err" id="le" ${msg ? '' : 'hidden'}>${esc(msg || '')}</div><button class="btn" id="lgo">دخول</button><p class="muted" style="text-align:center;font-size:.8rem;margin:10px 0 0">إصدار ${VERSION}</p></form></div>`;
   const last = store.get('m_last', {}); if (last.u) $('#lu').value = last.u;
   $('#lf').onsubmit = async e => { e.preventDefault(); const er = $('#le'); er.hidden = true; if (!$('#lb').value) { er.textContent = 'اختر الفرع'; er.hidden = false; return; } $('#lgo').disabled = true;
-    try { const r = await rpc('pos_login', {p_username: $('#lu').value, p_password: $('#lp').value, p_location: Number($('#lb').value)});
+    try { const r = await rpc('m_login', {p_username: $('#lu').value, p_password: $('#lp').value, p_location: Number($('#lb').value)});
       if (r.error) { er.textContent = r.error; er.hidden = false; $('#lp').value = ''; return; } S = r; store.set('m_session', S); store.set('m_last', {u: $('#lu').value.trim(), b: r.branch.id}); start(); }
     catch (x) { er.textContent = x.message; er.hidden = false; } finally { if ($('#lgo')) $('#lgo').disabled = false; } };
   try { const st = await rpc('pos_start'); const sel = $('#lb'); if (!sel) return; sel.innerHTML = '<option value="">اختر الفرع</option>' + (st.branches || []).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join(''); sel.value = st.ip_branch || last.b || ''; }
@@ -203,7 +204,7 @@ const pById = id => H.products.find(p => p.id == id), unit = p => p.unit === 'kg
 // products laid out by the tree: main group, then company
 const tree = () => roots().map(r => ({name: r.name, parts: [{name: '', items: H.products.filter(p => p.group_id === r.id)}, ...kids(r.id).map(k => ({name: k.name, items: H.products.filter(p => under(k.id).includes(p.group_id))}))].filter(x => x.items.length)})).filter(r => r.parts.length);
 const IC = {prods:'<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>', mday:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 9h6M9 13h6"/>', purchase:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', transfer:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>', expense:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9v.01M18 15v.01"/>', count:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', lists:'<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>', visa:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>', cash:'<path d="M3 10l9-6 9 6M5 10v8M19 10v8M3 20h18M9 13v4M15 13v4"/>', diffs:'<path d="M12 4v16M5 8l-2 6h6zM19 8l-2 6h6zM5 8h14M8 20h8"/>', waste:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', wasteok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'};
-Object.assign(IC, {receipts: IC.camera, notices: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>', expok: IC.wasteok});
+Object.assign(IC, {sales: '<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9.500 8.500h5M9.500 12.500h5"/>', receipts: IC.camera, notices: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>', expok: IC.wasteok});
 const ico = (k, sm) => `<svg class="ico${sm ? ' sm' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 let W = null, TD = null;
 // weekly and monthly counts are required: Friday evening for the week, the last day for the month
@@ -251,7 +252,7 @@ async function home(){
   const tile = (id, ic, label, n) => `<button class="tile${n ? ' need' : ''}" type="button" data-go="${id}">${n ? `<i class="badge">${n}</i>` : ''}<span>${ico(id)}</span>${label}</button>`;
   page('الرئيسية', `<div class="card bal"><span>النقد بعهدتك<br><small class="muted">${TD && TD.is_manager ? 'ما استلمته من الفروع ولم تودعه بعد' : 'مبيعات الإغلاق ناقص المصاريف والمشتريات النقدية'}</small>${TD && Number(TD.my_pending) > 0 ? `<small class="pend">منها ${money(TD.my_pending)} بانتظار ${TD.is_manager ? 'تأكيد المالك' : 'استلام المدير'}</small>` : ''}</span><span class="num">${money(H.balance)}</span></div>
     ${needCard()}${dueCard()}${mgrCard()}
-    <div class="tiles">${tile('purchase', '🧾', 'بضاعة مستلمة')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد', TD && TD.count_due ? TD.count_due.length : 0)}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${TD && Number(TD.visa) ? tile('visa', '', 'ورقة تسوية الفيزا', Number(TD.visa)) : ''}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${tile('receipts', '', 'صور ناقصة', TD ? Number(TD.receipts || 0) : 0)}${tile('notices', '', 'إشعارات', TD ? Number(TD.notices || 0) : 0)}${TD && TD.is_manager ? tile('expok', '', 'اعتماد المصاريف', Number(TD.expenses || 0)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
+    <div class="tiles">${tile('purchase', '🧾', 'بضاعة مستلمة')}${tile('transfer', '🔁', 'تحويل لفرع')}${tile('inbox', '📥', 'تحويلات واردة', inbox)}${tile('expense', '💸', 'مصروف')}${tile('count', '📋', 'جرد', TD && TD.count_due ? TD.count_due.length : 0)}${tile('cash', '', TD && TD.is_manager ? 'النقد والاستلام' : 'تسليم نقد للمدير', TD ? Number(TD.cash) : 0)}${TD && Number(TD.visa) ? tile('visa', '', 'ورقة تسوية الفيزا', Number(TD.visa)) : ''}${tile('waste', '', 'توالف')}${TD && TD.can_waste ? tile('wasteok', '', 'اعتماد التوالف', Number(TD.waste)) : ''}${tile('sales', '', 'المبيعات')}${tile('receipts', '', 'صور ناقصة', TD ? Number(TD.receipts || 0) : 0)}${tile('notices', '', 'إشعارات', TD ? Number(TD.notices || 0) : 0)}${TD && TD.is_manager ? tile('expok', '', 'اعتماد المصاريف', Number(TD.expenses || 0)) : ''}${TD && TD.is_manager ? tile('diffs', '', 'فروقات التحويلات', Number(TD.diffs)) : ''}${H.can_stock ? tile('stock', '📦', 'المخزون') : ''}${tile('lists', '🗂', 'السجل')}</div>`);
   root.querySelector('.tiles:not(#mgrT)').onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
   const dc = root.querySelector('button.card[data-go]'); if (dc) dc.onclick = () => VIEWS.count();
   const nt = root.querySelector('#needT'); if (nt) nt.onclick = e => { const b = e.target.closest('[data-go]'); if (b) VIEWS[b.dataset.go](); };
@@ -526,6 +527,19 @@ async function diffs(){
 }
 // ---- the card machine's settlement slip: the till has no camera, so it is photographed here after closing
 // ---- the branches manager: every branch's closing sheet of the day, with the card slip beside it
+async function sales(){
+  let D, mine = !(TD && TD.is_manager); const dm = d => String(d).split('-').reverse().join('/'), tm = t => new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Amman'}), back = n => { const d = new Date(D.today + 'T12:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+  page('المبيعات', '<p class="muted">جارٍ التحميل…</p>', true);
+  const draw = () => { const L = D.sales.filter(x => !mine || x.mine), sum = k => money(L.reduce((a, x) => a + Number(x[k]), 0));
+    $('.wrap').innerHTML = `<div class="seg" style="grid-template-columns:repeat(${Math.min(4, D.days + 1)},1fr);margin-bottom:10px">${Array.from({length: D.days + 1}, (_, i) => `<button type="button" class="chip" data-day="${back(i)}" aria-pressed="${back(i) === D.day}">${i === 0 ? 'اليوم' : i === 1 ? 'أمس' : `<span class="num">${dm(back(i)).slice(0, 5)}</span>`}</button>`).join('')}</div>
+      <div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button type="button" class="chip" data-m="1" aria-pressed="${mine}">مبيعاتي</button><button type="button" class="chip" data-m="0" aria-pressed="${!mine}">كل الفرع</button></div>
+      <div class="card"><div class="row"><span>${L.length} فاتورة</span><b class="num">${sum('total')}</b></div><div class="row"><span>نقدي <span class="num">${sum('pay_cash')}</span></span><span>فيزا <span class="num">${sum('pay_card')}</span></span></div></div>
+      ${L.map(x => `<details class="card sl"><summary><span><b class="num">${esc(x.code || x.number)}</b><small class="muted"><span class="num">${tm(x.at)}</span> · ${esc(x.cashier)}</small></span><span style="text-align:end"><b class="num">${money(x.total)}</b><small class="${x.kind === 'return' ? 'bad' : 'muted'}">${x.kind === 'return' ? 'مرتجع' : Number(x.pay_card) ? 'فيزا' : 'نقدي'}</small></span></summary>
+        ${(x.lines || []).map(l => `<div class="row"><span>${esc(l.name)}</span><span class="num">${r3(l.qty)} × ${money(l.price)} = ${money(l.total)}</span></div>`).join('')}<div class="muted" style="font-size:.86rem;margin-top:6px">رقم الفوترة <span class="num">${esc(x.number)}</span>${x.ref_number ? ` · مرتجع من <span class="num">${esc(x.ref_code || x.ref_number)}</span>` : ''}${x.note ? ` · ${esc(x.note)}` : ''}</div></details>`).join('') || `<div class="card muted">${mine ? 'لا مبيعات لك في هذا اليوم.' : 'لا مبيعات في هذا اليوم.'}</div>`}`; };
+  const load = async d => { try { D = await T('m_sales', {p_day: d}); draw(); } catch (e) { if (!e.ended) toast(e.message, true); } };
+  $('.wrap').onclick = e => { const d = e.target.closest('[data-day]'), m = e.target.closest('[data-m]'); if (d) load(d.dataset.day); else if (m) { mine = m.dataset.m === '1'; draw(); } };
+  load(null);
+}
 async function sheets(){
   let D, day = null; const dm = d => String(d).split('-').reverse().join('/'), tm = t => t ? new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Amman'}) : '', shift = n => { const d = new Date(D.day + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   page('أوراق الترحيل', '<p class="muted">جارٍ التحميل…</p>', true);
@@ -554,11 +568,12 @@ async function visa(){
   $('.wrap').onchange = async e => { const i = e.target; if (!i.dataset || !i.dataset.vs || !i.files[0]) return; const lb = i.closest('label'); lb.style.opacity = '.6';
     try { const u = await Scan.open(i.files[0]); if (!u) { lb.style.opacity = ''; i.value = ''; return; } const r = await rpc('m_visa_photo', {p_token: S.token, p_shift: Number(i.dataset.vs), p_photo: u.split(',')[1]}); if (page.clean) page.clean(); toast('وصلت الصورة'); draw(r); } catch (x) { if (!x.ended) toast(x.message, true); lb.style.opacity = ''; } };
 }
-const VIEWS = {sheets, receipts, notices, expok, purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok, cash, diffs, visa, prods, mday};
+const VIEWS = {sales, sheets, receipts, notices, expok, purchase, transfer, inbox, expense, count, stock, lists, waste, wasteok, cash, diffs, visa, prods, mday};
 async function start(){
+  if (S && !EMB && S.app !== 'phone') { S = null; store.del('m_session'); }   // signed in before the branch-internet rule
   if (!S) { if (EMB) { up({ended: true}); return; } login(); return; }
   root.innerHTML = '<div class="login"><div class="card" style="text-align:center">جارٍ التحميل…</div></div>';
-  try { H = await T('m_home'); } catch (e) { if (!e.ended) login(e.message); return; }
+  try { H = await T('m_home'); } catch (e) { if (e.away) { root.innerHTML = `<div class="login"><div class="card" style="text-align:center;display:grid;gap:12px"><h1>أنت خارج شبكة الفرع</h1><p style="margin:0">${esc(e.message)}</p><button class="btn" type="button" id="awR">إعادة المحاولة</button><button class="btn2" type="button" id="awO">خروج</button></div></div>`; $('#awR').onclick = start; $('#awO').onclick = () => out(); } else if (!e.ended) login(e.message); return; }
   if (EMB) { try { TD = await T('m_todo'); } catch (e) { if (e.ended) return; } (VIEWS[EMB] || home)(); return; }
   const w = /^#r=(\d+)$/.exec(location.hash); if (w) { history.replaceState(null, '', location.pathname); await home(); receipts(Number(w[1])); return; }
   home();
