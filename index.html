@@ -310,7 +310,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.31',
+  VERSION: '2.32',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -1037,7 +1037,7 @@ async function custody(){
 const evNo = s => s.wait ? (s.bad ? '<b style="color:var(--bad)">لم تُسجَّل</b>' : 'على الجهاز — بانتظار الإنترنت') : esc(s.number || '') + (s.einv && s.einv.status !== 'sent' ? ' <span style="color:#a86400">(بانتظار الفوترة)</span>' : '');
 // the branch's receipts: the latest one is open at once, whatever day it is from; the list beside it walks back
 async function history(){
-  const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10), today = iso(new Date()), hm = s => new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+  const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10), today = iso(new Date()), hm = s => new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
   dialog(`<div class="hx-top"><h2>الفواتير</h2><input id="hq" autocomplete="off" placeholder="ابحث برقمنا أو رقم الفوترة" aria-label="بحث برقم الفاتورة"><div class="hx-day"><button type="button" id="hPrev" aria-label="اليوم السابق">→</button><input type="date" id="hd" max="${today}" aria-label="فواتير يوم"><button type="button" id="hNext" aria-label="اليوم التالي">←</button></div><button type="button" class="hx-last" id="hLast">آخر الفواتير</button><button type="button" class="hx-x" id="dNo" aria-label="إغلاق">${ic('x')}</button></div>
     <div class="hx-body"><div class="hx-side"><div class="hx-sum" id="hs"></div><div class="hx-list" id="hl"></div><label class="hx-auto"><input type="checkbox" id="hp" ${store.get('pos_print', true) ? 'checked' : ''}> طباعة تلقائية بعد الحفظ</label></div><div class="hx-view" id="hv"></div></div>`, 'hx');
   $('#dNo').onclick = closeDlg; $('#hp').onchange = e => store.set('pos_print', e.target.checked);
@@ -1104,7 +1104,7 @@ async function flush(){
   if (flushing || !queue.length || !S) return; flushing = true;
   const mine = x => !x.uid || x.uid === S.user.id;       // a sale is recorded in the till of the one who made it
   try { while (S && queue.some(mine)) { const it = queue.find(mine);
-      try { await rpc('pos_save_sale', {p_token: S.token, p: it.payload}); }
+      try { await rpc('pos_save_sale', {p_token: S.token, p: {...it.payload, age_ms: it.local && it.local.at ? Math.max(0, Date.now() - new Date(it.local.at).getTime()) : undefined}}); }   // the office saves it at the time it was sold
       catch (e) { if (e.offline || e.ended) break;
         if (/نقطة البيع مغلقة|افتح نقطة البيع/.test(e.message || '')) { toast(`${queue.length} فاتورة تنتظر — افتح نقطة البيع لتُرسل`, true); break; }
         console.error('sale refused', e, it); store.set('pos_refused', [...store.get('pos_refused', []), {...it, error: e.message}]); }
