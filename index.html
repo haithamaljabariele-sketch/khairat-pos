@@ -238,20 +238,26 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 
 /* the receipt (only this prints) */
-#receipt{display:none}
+#receipt{display:none;width:72mm;margin:0 auto;padding:3mm 0 6mm;color:#000;font-family:Tahoma,Arial,sans-serif;font-size:11.5px;line-height:1.45}
+#receipt .c{text-align:center}
+#receipt .qr svg{width:44mm;height:44mm;display:block;margin:2mm auto 1mm}
+#receipt h3{margin:2px 0;font-size:14px}
+#receipt hr{border:none;border-top:1px dashed #000;margin:5px 0}
+#receipt table{width:100%;border-collapse:collapse}
+#receipt td,#receipt th{padding:2px 0;text-align:right;vertical-align:top;font-size:11.5px}
+#receipt td.l,#receipt th.l{text-align:left;direction:ltr;white-space:nowrap}
+#receipt .tot td{font-size:15px;font-weight:600;padding-top:4px}
+/* 58mm paper: the head of the printer is 48mm wide */
+#receipt.p58{width:46mm;padding:2mm 0 4mm;font-size:10px;line-height:1.35}
+#receipt.p58 td,#receipt.p58 th{font-size:10px;padding:1.5px 0}
+#receipt.p58 td.l,#receipt.p58 th.l{padding-right:3px}
+#receipt.p58 h3{font-size:12px} #receipt.p58 .tot td{font-size:13px}
+#receipt.p58 .qr svg{width:38mm;height:38mm}
 @media print{
-  @page{size:80mm auto;margin:0}
+  @page{margin:0}
   html,body{height:auto;background:#fff}
   body>*:not(#receipt){display:none!important}
-  #receipt{display:block;width:72mm;margin:0 auto;padding:3mm 0 6mm;color:#000;font-family:Tahoma,Arial,sans-serif;font-size:11.5px;line-height:1.45}
-  #receipt .c{text-align:center}
-  #receipt .qr svg{width:44mm;height:44mm;display:block;margin:2mm auto 1mm}
-  #receipt h3{margin:2px 0;font-size:14px}
-  #receipt hr{border:none;border-top:1px dashed #000;margin:5px 0}
-  #receipt table{width:100%;border-collapse:collapse}
-  #receipt td,#receipt th{padding:2px 0;text-align:right;vertical-align:top;font-size:11.5px}
-  #receipt td.l,#receipt th.l{text-align:left;direction:ltr;white-space:nowrap}
-  #receipt .tot td{font-size:15px;font-weight:600;padding-top:4px}
+  #receipt{display:block}
 }
 /* kx 1 · one easing and two speeds for everything that moves; the till itself stays instant */
 :root{--e:cubic-bezier(.2,0,0,1);--t1:150ms;--t2:240ms;--green:#1c8442}
@@ -310,7 +316,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.34',
+  VERSION: '2.35',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -559,6 +565,17 @@ async function closePos(){
     catch (e) { if (e.ended) return; fail(String(e.message).replace(/^.*(VISA_PHOTO|COUNT_CASH|CLOSE_BLOCKED):\s*/, '')); ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = false); } };
   $('#dNo').onclick = closeDlg; $('#cPrint').onclick = () => go(true); $('#cOnly').onclick = () => go(false);
 }
+// The paper of this computer's printer. With a size chosen, the page is exactly as long as the receipt, so a long roll set in the printer's driver feeds no blank paper.
+const PAPERS = {'': 'كما في إعداد الطابعة', 58: '58 ملم', 80: '80 ملم'};
+function doPrint(){
+  const w = Number(store.get('pos_paper', 0)) || 0, el = $('#receipt'); let st = document.getElementById('paper'); if (!st) { st = document.createElement('style'); st.id = 'paper'; document.head.append(st); }
+  el.classList.toggle('p58', w === 58); st.textContent = '';
+  if (w) { el.style.cssText = 'display:block;position:absolute;top:0;left:0;visibility:hidden'; const h = Math.ceil(el.getBoundingClientRect().height * 25.4 / 96) + 3; el.style.cssText = ''; st.textContent = `@media print{@page{size:${w}mm ${Math.max(h, w + 2)}mm;margin:0} #receipt{margin:0 auto}}`; }
+  try { window.print(); } catch (e) {}
+}
+function printTest(){
+  $('#receipt').innerHTML = `<div class="c"><img src="icon-192.png" width="54" height="54" alt=""><h3>${esc(Config.COMPANY)}</h3><div>تجربة طباعة — ليست فاتورة</div></div><hr><table><tr><th>الصنف</th><th class="l">الكمية</th><th class="l">السعر</th><th class="l">المبلغ</th></tr><tr><td>صنف للتجربة باسم طويل</td><td class="l">1.255 kg</td><td class="l">2.50</td><td class="l">3.14</td></tr></table><hr><table><tr class="tot"><td>الإجمالي</td><td class="l">3.14 JD</td></tr></table><hr><div class="c">آخر الورقة</div>`; doPrint();
+}
 function printSettlement(x){
   const tm = t => t ? new Date(t).toLocaleString('en-GB', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
   $('#receipt').innerHTML = `<div class="c"><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(x.branch)}</div><h3 style="margin-top:6px">تسوية مبيعات نقطة البيع</h3></div><hr>
@@ -571,7 +588,7 @@ function printSettlement(x){
     ${x.counted != null ? `<tr><td>النقد المعدود</td><td class="l">${money(x.counted)}</td></tr>${Math.abs(x.counted - x.expected) >= 0.01 ? `<tr><td>${x.counted < x.expected ? 'عجز بعهدة الموظف' : 'زيادة'}</td><td class="l">${money(Math.abs(x.counted - x.expected))}</td></tr>` : ''}` : ''}
     ${Number(x.card) ? `<tr><td>تسوية الفيزا</td><td class="l" style="direction:rtl">${x.visa_photo_id ? 'مصوّرة' : 'الصورة لاحقاً'}</td></tr>` : ''}
     <tr><td>توقيع الموظف</td><td class="l">____________</td></tr><tr><td>توقيع المستلم</td><td class="l">____________</td></tr></table>`;
-  try { window.print(); } catch (e) {}
+  doPrint();
 }
 // the keyboard keys chosen in the dashboard, shown on their buttons
 const ACTIONS = { cash: () => pay('cash'), card: () => pay('card'), find: () => openSearch(''), qty: () => { const q = $('#qty'); q.focus(); q.select(); }, receipts: () => history(),
@@ -887,7 +904,7 @@ function printReceipt(s){
     ${change > 0 ? `<tr><td>المستلم</td><td class="l">${money(s.cash_given)}</td></tr><tr><td>الباقي</td><td class="l">${money(change)}</td></tr>` : ''}</table><hr>
     ${qr ? `<div class="c qr">${qr}<div>فاتورة ضريبية · نظام الفوترة الوطني</div></div><hr>` : (ev && ev.status !== 'sent' ? `<div class="c">الفاتورة الضريبية قيد الإرسال — أعد طباعتها من «الفواتير» ليظهر الرمز</div><hr>` : (ev ? `<div class="c">فاتورة ضريبية مُدخلة في نظام الفوترة الوطني</div><hr>` : ''))}
     <div class="c">شكراً لزيارتكم</div>`;
-  if (store.get('pos_print', true)) setTimeout(() => { try { window.print(); } catch(e){} }, 60);
+  if (store.get('pos_print', true)) setTimeout(doPrint, 60);
 }
 // ---------------------------------------------------------------- return of a saved invoice
 // The invoice is found by its number; each line shows what is left to return; a reason is required; the refund is cash or card.
@@ -956,7 +973,7 @@ function returnFlow0(){ $('#dlg').innerHTML = ''; returnFlow(); }
 function openDrawer(){
   if ($('#dlg').innerHTML) return; const at = new Date();
   $('#receipt').innerHTML = `<div class="c">فتح درج النقد · ${esc(S.user.name)} · ${at.toLocaleDateString('en-GB')} ${at.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}</div>`;
-  setTimeout(() => { try { window.print(); } catch (e) {} }, 60);
+  setTimeout(doPrint, 60);
 }
 function printReturn(s){
   const ev = s.einv || null, qr = ev && ev.qr ? qrSvg(ev.qr) : '', at = new Date(s.at), card = Number(s.pay_card) !== 0;
@@ -969,7 +986,7 @@ function printReturn(s){
     <tr><td>توقيع العميل</td><td class="l">____________</td></tr></table><hr>
     ${qr ? `<div class="c qr">${qr}<div>إشعار مرتجع ضريبي · نظام الفوترة الوطني</div></div><hr>` : (ev && ev.status !== 'sent' ? `<div class="c">المرتجع الضريبي قيد الإرسال — أعد طباعته من «الفواتير» ليظهر الرمز</div><hr>` : '')}
     <div class="c">شكراً لزيارتكم</div>`;
-  if (store.get('pos_print', true)) setTimeout(() => { try { window.print(); } catch(e){} }, 60);
+  if (store.get('pos_print', true)) setTimeout(doPrint, 60);
 }
 // transfers sent to this branch wait here until the cashier accepts or refuses them
 let trSeen = 0;
@@ -1043,8 +1060,8 @@ const evNo = s => s.wait ? (s.bad ? '<b style="color:var(--bad)">لم تُسجَ
 async function history(){
   const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10), today = iso(new Date()), hm = s => new Date(s.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
   dialog(`<div class="hx-top"><h2>الفواتير</h2><input id="hq" autocomplete="off" placeholder="ابحث برقمنا أو رقم الفوترة" aria-label="بحث برقم الفاتورة"><div class="hx-day"><button type="button" id="hPrev" aria-label="اليوم السابق">→</button><input type="date" id="hd" max="${today}" aria-label="فواتير يوم"><button type="button" id="hNext" aria-label="اليوم التالي">←</button></div><button type="button" class="hx-last" id="hLast">آخر الفواتير</button><button type="button" class="hx-x" id="dNo" aria-label="إغلاق">${ic('x')}</button></div>
-    <div class="hx-body"><div class="hx-side"><div class="hx-sum" id="hs"></div><div class="hx-list" id="hl"></div><label class="hx-auto"><input type="checkbox" id="hp" ${store.get('pos_print', true) ? 'checked' : ''}> طباعة تلقائية بعد الحفظ</label></div><div class="hx-view" id="hv"></div></div>`, 'hx');
-  $('#dNo').onclick = closeDlg; $('#hp').onchange = e => store.set('pos_print', e.target.checked);
+    <div class="hx-body"><div class="hx-side"><div class="hx-sum" id="hs"></div><div class="hx-list" id="hl"></div><label class="hx-auto"><input type="checkbox" id="hp" ${store.get('pos_print', true) ? 'checked' : ''}> طباعة تلقائية بعد الحفظ</label><div class="hx-auto" style="flex-wrap:wrap"><label for="hw">عرض ورق الطابعة</label><select id="hw" style="min-height:44px;padding:4px 10px">${Object.entries(PAPERS).sort((a, b) => a[0] - b[0]).map(([k, n]) => `<option value="${k}" ${String(store.get('pos_paper', '') || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="btn2" id="ht" style="min-height:44px">طباعة تجربة</button></div></div><div class="hx-view" id="hv"></div></div>`, 'hx');
+  $('#dNo').onclick = closeDlg; $('#hp').onchange = e => store.set('pos_print', e.target.checked); $('#hw').onchange = e => store.set('pos_paper', Number(e.target.value) || ''); $('#ht').onclick = printTest;
   const hd = $('#hd'), hq = $('#hq'); let list = [], hi = 0, turn = 0;
   // cash pressed instead of visa, or the other way: corrected while the till that sold it is still open
   let payAsk = null; const canPay = s => s.kind !== 'return' && !s.wait && SHIFT && s.cashier === S.user.name && Number(s.total) > 0 && new Date(s.at) >= new Date(SHIFT.opened_at);
