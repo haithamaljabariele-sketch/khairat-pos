@@ -316,7 +316,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.38',
+  VERSION: '2.39',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -402,7 +402,9 @@ const taxOf = () => r3(cart.reduce((a, l) => a + (l.p.tax_kind === 'taxed' ? r3(
 // a label printed by the scale: which product, and the total written on it
 function scaleLabel(code){
   const C = Config.SCALE; if (!/^\d{13}$/.test(code) || !code.startsWith(C.prefix)) return null;
-  const num = Number(code.slice(C.codeAt[0], C.codeAt[1])), p = CAT.products.find(x => x.scale_code && Number(x.scale_code) === num);
+  // طبربور's scale still prints فيليه الغد with the old system's number, which is قلوب الغد here: read it right until that scale gets the new file
+  let num = Number(code.slice(C.codeAt[0], C.codeAt[1])); if (num === 13013 && S && S.branch && S.branch.id === 4) num = 13017;
+  const p = CAT.products.find(x => x.scale_code && Number(x.scale_code) === num);
   const total = r3(Number(code.slice(C.valueAt[0], C.valueAt[1])) / Math.pow(10, C.decimals)); if (!p) return {num, total};
   // the weight printed on the label is the step whose price is exactly the label's total; when no step gives it, the scale used another price
   const price = Number(p.price), near = Math.round(total / price / C.step), cents = w => Math.round(Math.round(w * price * 1e6) / 1e4);
