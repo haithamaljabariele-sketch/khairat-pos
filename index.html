@@ -316,7 +316,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.40',
+  VERSION: '2.41',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -550,7 +550,8 @@ async function closePos(){
         <div class="fld" style="margin-top:8px"><label for="hP">كلمة مرور المستلم</label><input id="hP" type="password" autocomplete="off" dir="ltr" style="text-align:left"></div></div>
       <div class="muted" id="hNote" style="font-size:.9rem;margin-top:6px">بدون تسليم: <b>يُغلق يوم الفرع</b> ولا تُفتح نقطة البيع بعدها إلا بموافقة المدير أو الإدارة، ويبقى النقد بعهدتك حتى يستلمه مدير الفروع.</div></div>
     <div class="err" id="ce" hidden></div>
-    <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn1" id="cPrint" style="grid-column:1/-1">طباعة التسوية وإغلاق يوم الفرع</button><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button></div>`);
+    <div class="dlg-foot" style="grid-template-columns:1fr 1fr"><button type="button" class="btn1" id="cPrint" style="grid-column:1/-1">طباعة التسوية وإغلاق يوم الفرع</button><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn2" id="cOnly">إغلاق بدون طباعة</button><button type="button" class="btn2" id="cRep" style="grid-column:1/-1">طباعة كشف الصندوق بدون إغلاق</button></div>`);
+  $('#cRep').onclick = () => cashReport(st);
   if ($('#mOn')) { $('#mBox').style.display = 'none'; $('#mBox').hidden = false; $('#mOn').onchange = e => { $('#mBox').style.display = e.target.checked ? 'grid' : 'none'; if (e.target.checked) $('#mU').focus(); }; $('#sGo').onclick = () => B.counts.length ? openForm('count') : phoneQr(B.receipts[0] && B.receipts[0].id, 'صوّر الناقص من هاتفك'); }
   if ($('#cC')) { $('#cC').oninput = () => { sureCash = false; }; $('#cC').focus(); }
   $('#hOn').onchange = e => { $('#hBox').hidden = !e.target.checked; $('#hNote').hidden = e.target.checked; $('#cPrint').textContent = e.target.checked ? 'طباعة التسوية وتسليم الصندوق' : 'طباعة التسوية وإغلاق يوم الفرع'; if (e.target.checked) $('#hU').focus(); };
@@ -567,22 +568,16 @@ async function closePos(){
     catch (e) { if (e.ended) return; fail(String(e.message).replace(/^.*(VISA_PHOTO|COUNT_CASH|CLOSE_BLOCKED):\s*/, '')); ['cPrint','cOnly','dNo'].forEach(id => $('#' + id).disabled = false); } };
   $('#dNo').onclick = closeDlg; $('#cPrint').onclick = () => go(true); $('#cOnly').onclick = () => go(false);
 }
-// the drawer so far, on screen and on paper, with the till left open: reads only
-async function cashReport(){
-  if ($('#dlg').innerHTML) return; await flush();
-  let x; try { x = await rpc('pos_settlement', {p_token: S.token}); } catch (e) { if (!e.ended) toast(e.message, true); return; }
+// the drawer so far on paper, with the till left open: printed from the closing window, which stays as it is
+function cashReport(x){
   const other = r3(Number(x.expected) - Number(x.cash)), at = new Date().toLocaleString('en-GB', {timeZone: 'Asia/Amman', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}), R = [['عدد الفواتير', x.n], [`نقدي (${x.n_cash})`, money(Number(x.cash) + Number(x.ret_cash || 0))], [`فيزا (${x.n_card})`, money(Number(x.card) + Number(x.ret_card || 0))]];
   if (Number(x.n_ret)) R.push([`مرتجعات (${x.n_ret})`, '-' + money(x.ret)]);
   R.push([Number(x.n_ret) ? 'صافي المبيعات' : 'إجمالي المبيعات', money(x.total), 1]); const C = [['نقد المبيعات' + (Number(x.ret_cash) ? ' بعد المرتجع' : ''), money(x.cash)]];
   if (Math.abs(other) >= 0.005) C.push(['نقد سابق بعهدتك ناقص المصاريف والتسليم', (other < 0 ? '-' : '') + money(Math.abs(other))]);
   C.push(['النقد المطلوب في الصندوق', money(x.expected), 1]); const wait = queue.length ? `${queue.length} فاتورة لم تُرسل بعد وليست في هذا الكشف` : '';
-  dialog(`<h2>كشف الصندوق — بدون إغلاق</h2><div class="info"><span>الفرع</span><b>${esc(x.branch)}</b><span>الموظف</span><b>${esc(x.cashier)}</b><span>تاريخ المبيعات</span><b class="num">${dmy(x.day)}</b></div>
-    ${[R, C].map(L => `<table class="settle">${L.map(r => `<tr${r[2] ? ' class="big"' : ''}><td>${r[0]}</td><td class="num">${r[1]}</td></tr>`).join('')}</table>`).join('')}${wait ? `<div class="err">${wait}</div>` : ''}
-    <div class="dlg-foot"><button type="button" class="btn2" id="dNo">رجوع</button><button type="button" class="btn1" id="crP">طباعة الكشف</button></div>`);
-  $('#dNo').onclick = closeDlg; $('#crP').focus();
-  $('#crP').onclick = () => { const row = r => `<tr${r[2] ? ' class="tot"' : ''}><td>${r[0]}</td><td class="l">${r[1]}</td></tr>`;
-    $('#receipt').innerHTML = `<div class="c"><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(x.branch)}</div><h3 style="margin-top:6px">كشف الصندوق</h3><div>نقطة البيع ما زالت مفتوحة — ليس إغلاقاً</div></div><hr><table>${[['تاريخ المبيعات', dmy(x.day)], ['الموظف', esc(x.cashier)], ['وقت الطباعة', at], ...(x.first ? [['من فاتورة', esc(x.first)], ['إلى فاتورة', esc(x.last)]] : [])].map(row).join('')}</table><hr><table>${R.map(row).join('')}</table><hr><table>${C.map(row).join('')}</table>${wait ? `<hr><div class="c">${wait}</div>` : ''}`;
-    closeDlg(); doPrint(); };
+  const row = r => `<tr${r[2] ? ' class="tot"' : ''}><td>${r[0]}</td><td class="l">${r[1]}</td></tr>`;
+  $('#receipt').innerHTML = `<div class="c"><h3>${esc(Config.COMPANY)}</h3><div>فرع ${esc(x.branch)}</div><h3 style="margin-top:6px">كشف الصندوق</h3><div>نقطة البيع ما زالت مفتوحة — ليس إغلاقاً</div></div><hr><table>${[['تاريخ المبيعات', dmy(x.day)], ['الموظف', esc(x.cashier)], ['وقت الطباعة', at], ...(x.first ? [['من فاتورة', esc(x.first)], ['إلى فاتورة', esc(x.last)]] : [])].map(row).join('')}</table><hr><table>${R.map(row).join('')}</table><hr><table>${C.map(row).join('')}</table>${wait ? `<hr><div class="c">${wait}</div>` : ''}`;
+  doPrint();
 }
 // The paper of this computer's printer. With a size chosen, the page is exactly as long as the receipt, so a long roll set in the printer's driver feeds no blank paper.
 const PAPERS = {'': 'كما في إعداد الطابعة', 58: '58 ملم', 80: '80 ملم'};
@@ -620,7 +615,7 @@ function shell(){
   $('#root').innerHTML = `<div class="app">
     <header class="top"><img src="icon-192.png" width="40" height="40" alt=""><div class="who" id="who">${who()}</div><span class="sp"></span>
       <span class="pillq" id="qpill" hidden></span><span class="clock num" id="clock"></span>
-      <button class="tbtn" type="button" id="bMv">البضاعة والجرد</button><button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bCash" title="طباعة كشف الصندوق بدون إغلاق">كشف الصندوق</button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bFull" aria-label="ملء الشاشة" title="ملء الشاشة (F11)">${FULL_IC}</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
+      <button class="tbtn" type="button" id="bMv">البضاعة والجرد</button><button class="tbtn" type="button" id="bTr">${ic('transfer')}التحويلات<i class="tbadge" id="trN" hidden></i></button><button class="tbtn" type="button" id="bHist">${ic('list')}الفواتير<kbd data-key="receipts"></kbd></button><button class="tbtn" type="button" id="bDrawer">فتح الدرج<kbd data-key="drawer"></kbd></button><button class="tbtn" type="button" id="bFull" aria-label="ملء الشاشة" title="ملء الشاشة (F11)">${FULL_IC}</button><button class="tbtn" type="button" id="bRef" title="تحديث الأصناف والأسعار">${ic('refresh')}تحديث</button><button class="tbtn close" type="button" id="bOut">${ic('lock')}إغلاق نقطة البيع<kbd data-key="close"></kbd></button></header>
     <div class="work">
       <section class="pane bill" aria-label="الفاتورة">
         <div class="cols bhead"><span>#</span><span>الصنف</span><span>الكمية</span><span>السعر</span><span>المبلغ</span><span></span></div>
@@ -663,7 +658,7 @@ function shell(){
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
   $('#bOut').onclick = closePos;
   $('#bRef').onclick = reloadPage;
-  $('#bDrawer').onclick = openDrawer; $('#bCash').onclick = cashReport; $('#bFull').onclick = fullScreen;
+  $('#bDrawer').onclick = openDrawer; $('#bFull').onclick = fullScreen;
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; $('#bMv').onclick = moves; pollTransfers();
   $('#bHold').onclick = hold; $('#bHeld').onclick = heldList;
