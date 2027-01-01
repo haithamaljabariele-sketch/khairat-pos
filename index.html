@@ -316,7 +316,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.37',
+  VERSION: '2.38',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -511,7 +511,7 @@ function shrinkPhoto(file){
 }
 // closing prints the settlement of this opening and signs out
 // ---- goods, transfers, waste, expenses, counts: the staff app's own forms, opened here with the cashier's sign-in
-const MV = [['purchase', 'بضاعة مستلمة', '<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>'], ['transfer', 'تحويل لفرع', '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'], ['waste', 'توالف', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'], ['expense', 'مصروف', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'], ['count', 'جرد', '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'], ['stock', 'المخزون', '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'], ['lists', 'السجل', '<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>'], ['receipts', 'صور ناقصة', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'], ['notices', 'إشعارات', '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>']];
+const MV = [['purchase', 'بضاعة مستلمة', '<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>'], ['transfer', 'تحويل', '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'], ['waste', 'توالف', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'], ['expense', 'مصروف', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'], ['count', 'جرد', '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'], ['stock', 'المخزون', '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'], ['lists', 'السجل', '<path d="M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01"/>'], ['receipts', 'صور ناقصة', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'], ['notices', 'إشعارات', '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>']];
 async function moves(){
   if ($('#dlg').innerHTML) return; const draw = td => { dialog(`<h2>البضاعة والجرد</h2><div class="mv">${MV.map(([k, t, p]) => { const n = td ? k === 'receipts' ? td.receipts : k === 'notices' ? td.notices : k === 'count' ? (td.count_due || []).length : 0 : 0; return `<button type="button" data-mv="${k}">${Number(n) ? `<i class="num">${n}</i>` : ''}<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${t}</button>`; }).join('')}</div><div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">رجوع</button></div>`, 'wide'); $('#dNo').onclick = closeDlg; $('.mv').onclick = e => { const b = e.target.closest('[data-mv]'); if (!b) return; b.dataset.mv === 'receipts' ? phoneQr() : openForm(b.dataset.mv); }; };
   draw(null); try { const td = await rpc('m_todo', {p_token: S.token}); if ($('.mv')) draw(td); } catch (e) {}
@@ -1003,13 +1003,13 @@ async function pollTransfers(){
 setInterval(pollTransfers, 60000);
 async function transfers(){
   const card = (t, act) => `<div class="box"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(t.from)} ← ${esc(t.to)}</b><span class="muted num">${new Date(t.at).toLocaleString('en-GB', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})}</span></div>
-    <div class="muted" style="font-size:.9rem">${t.van ? 'سجّلته' : 'أرسله'} ${esc(t.by)}${t.note ? ' · ' + esc(t.note) : ''}${act ? '' : ' · ' + (t.status === 'accepted' ? 'مقبول' : t.status === 'rejected' ? 'مرفوض' : (t.van ? 'بانتظار تأكيد الفرع' : 'بانتظار قبول الفرع المستلم'))}</div>
+    <div class="muted" style="font-size:.9rem">كتبه ${esc(t.by)}${t.note ? ' · ' + esc(t.note) : ''}${act ? '' : ' · ' + (t.status === 'accepted' ? 'مقبول' : t.status === 'rejected' ? 'مرفوض' : (t.van ? 'بانتظار موافقة الجملة' : 'بانتظار قبول الفرع المستلم'))}</div>
     ${(t.lines || []).map(l => `<div style="display:flex;justify-content:space-between"><span>${esc(l.name)}</span><b class="num">${r3(l.qty)}${l.unit === 'kg' ? ' كغم' : ''}</b></div>`).join('')}
-    ${act ? `<div class="dlg-foot"><button type="button" class="btn2" data-no="${t.id}" style="color:var(--bad)">رفض</button><button type="button" class="btn1" data-ok="${t.id}">${t.van && t.from_id === bid ? 'خرجت البضاعة من الفرع — تأكيد' : 'استلمتُ البضاعة — قبول'}</button></div>` : ''}</div>`;
-  let bid = 0; const draw = t => { bid = t.branch_id; dialog(`<h2>التحويلات</h2><div id="trb" style="display:flex;flex-direction:column;gap:10px">${t.incoming.length ? '<b>بانتظار قبولك</b>' + t.incoming.map(x => card(x, true)).join('') : '<div class="muted">لا تحويلات واردة بانتظار القبول.</div>'}
-      ${t.recent.length ? '<b>آخر التحويلات</b>' + t.recent.slice(0, 12).map(x => card(x)).join('') : ''}</div><div class="muted" style="font-size:.9rem">إرسال تحويل لفرع آخر، أو تأكيد كمية مختلفة، يكون من موقع الهاتف.</div>
-      <div class="dlg-foot" style="grid-template-columns:1fr"><button type="button" class="btn2" id="dNo">إغلاق</button></div>`, 'wide');
-    $('#dNo').onclick = closeDlg;
+    ${act ? `<div class="dlg-foot"><button type="button" class="btn2" data-no="${t.id}" style="color:var(--bad)">رفض</button><button type="button" class="btn1" data-ok="${t.id}">استلمتُ البضاعة — قبول</button></div>` : ''}</div>`;
+  const draw = t => { dialog(`<h2>التحويلات</h2><div id="trb" style="display:flex;flex-direction:column;gap:10px">${t.incoming.length ? '<b>بانتظار قبولك</b>' + t.incoming.map(x => card(x, true)).join('') : '<div class="muted">لا تحويلات واردة بانتظار القبول.</div>'}
+      ${t.recent.length ? '<b>آخر التحويلات</b>' + t.recent.slice(0, 12).map(x => card(x)).join('') : ''}</div>
+      <div class="dlg-foot"><button type="button" class="btn2" id="dNo">إغلاق</button><button type="button" class="btn1" id="trNew">+ تحويل جديد (جملة أو فرع)</button></div>`, 'wide');
+    $('#dNo').onclick = closeDlg; $('#trNew').onclick = () => openForm('transfer');
     $('#trb').onclick = async e => { const b = e.target.closest('[data-ok],[data-no]'); if (!b) return; b.disabled = true;
       try { const n = await rpc('pos_decide_transfer', {p_token: S.token, p_id: Number(b.dataset.ok || b.dataset.no), p_ok: !!b.dataset.ok}); toast(b.dataset.ok ? 'تم تأكيد التحويل' : 'رُفض التحويل'); draw(n); pollTransfers(); }
       catch (x) { if (!x.ended) toast(x.message, true); b.disabled = false; } }; };
