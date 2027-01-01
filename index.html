@@ -316,7 +316,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.36',
+  VERSION: '2.37',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -643,7 +643,7 @@ function shell(){
   $('#pCash').onclick = () => pay('cash'); $('#pCard').onclick = () => pay('card');
   $('#pClear').onclick = () => { if (!cart.length) return; confirmBox('إلغاء الفاتورة الحالية؟', 'نعم، ألغِها', () => { cart = []; deselect(); renderCart(); }); };
   $('#bOut').onclick = closePos;
-  $('#bRef').onclick = () => { loadCatalog(); checkVersion(); };
+  $('#bRef').onclick = reloadPage;
   $('#bDrawer').onclick = openDrawer; $('#bFull').onclick = fullScreen;
   $('#bHist').onclick = () => history();
   $('#bTr').onclick = transfers; $('#bMv').onclick = moves; pollTransfers();
@@ -1186,11 +1186,16 @@ async function start(){
   shell(); flush();
 }
 // a till left open for days would stay on the page it loaded: it looks for a newer cashier and loads it when no invoice is open
+// a new version is looked for every minute and taken by itself once the till is free: no lines, no window open, no sale being saved
+let newer = null;
+const pageUrl = () => location.href.split(/[?#]/)[0], idle = () => !cart.length && !saving && !$('#dlg').innerHTML && !(($('#scan') || {}).value || '').trim() && !(($('#lu') || {}).value || '').trim();
+function reloadPage(){ if (saving) return; $('#bRef').disabled = true; location.replace(pageUrl() + '?v=' + Date.now()); }      // the lines, the sales waiting and the login are kept on this device
 async function checkVersion(){
-  try { const base = location.href.split(/[?#]/)[0], t = await (await fetch(base, {cache: 'no-store'})).text(), m = /VERSION: '([0-9.]+)'/.exec(t);
-    if (m && m[1] !== Config.VERSION && !cart.length && !$('#dlg').innerHTML && !saving) location.replace(base + '?v=' + m[1]); } catch (e) {}
+  if (newer || !navigator.onLine) return;
+  try { const t = await (await fetch(pageUrl(), {cache: 'no-store'})).text(), m = /VERSION: '([0-9.]+)'/.exec(t); if (m && m[1] !== Config.VERSION && store.get('pos_tried', '') !== m[1] + '|' + Config.VERSION + '|' + Math.floor(Date.now() / 6e5)) newer = m[1]; } catch (e) {}
 }
-setInterval(checkVersion, 5 * 60000); setTimeout(checkVersion, 4000);
+setInterval(checkVersion, 60000); setTimeout(checkVersion, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+setInterval(() => { if (newer && idle()) { store.set('pos_tried', newer + '|' + Config.VERSION + '|' + Math.floor(Date.now() / 6e5)); location.replace(pageUrl() + '?v=' + newer); } }, 2000);
 // the page itself is kept on this device, so the till opens (and sells) even after a restart without internet
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 window.__pos = { get cart(){ return cart; }, get queue(){ return queue; } };
