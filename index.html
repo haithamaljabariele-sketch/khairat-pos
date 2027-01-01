@@ -310,7 +310,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.33',
+  VERSION: '2.34',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -859,6 +859,8 @@ function done(sale, offline){
   if (quiet) {} else if (!offline && sale.einv && sale.einv.status === 'pending' && !sale.einv.qr) { toast('بانتظار رمز الفوترة لطباعة الفاتورة…'); waitQr(sale).then(printReceipt); } else printReceipt(sale);
   const change = sale.cash_given != null ? r3(sale.cash_given - sale.pay_cash) : 0;
   toast(offline ? 'لا إنترنت — حُفظت الفاتورة على الجهاز وستُرسل تلقائياً' : `حُفظت ${sale.number}` + (change > 0 ? ` · الباقي ${money(change)}` : ''), offline);
+  // sold more than the system has: the sale is saved, the cashier is only told
+  if (!offline && sale.minus && sale.minus.length) { toast($('#toast').textContent + ` — تنبيه: الكمية في النظام صارت بالسالب: ${sale.minus.slice(0, 3).join('، ')}${sale.minus.length > 3 ? ` و${sale.minus.length - 3} غيرها` : ''}`, true); clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').hidden = true; }, 9000); }
 }
 async function waitQr(sale){
   for (const ms of [1500, 1500, 1500, 1500, 2000, 2000, 2500, 2500, 2500, 2500]) {
