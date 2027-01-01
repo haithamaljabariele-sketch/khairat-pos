@@ -84,7 +84,7 @@ body{font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}.
 </style></head><body><div id="root"></div><div class="toast" id="toast" hidden></div>
 <script>
 (function(){'use strict';
-const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.27';
+const URL0 = 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc', VERSION = '1.28';
 const SC = {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005};
 const $ = s => document.querySelector(s), root = $('#root');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -391,7 +391,7 @@ function expense(){
 const amman = () => new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Amman'});
 async function count(){
   let book = null; if (H.can_stock) { try { book = await T('m_stock'); } catch (e) { if (e.ended) return; } }
-  const day = new Date(amman() + 'T12:00:00Z'), next = new Date(day.getTime() + 864e5), mgr = !!(TD && TD.is_manager), OPEN = {day_end: true, weekly: mgr || day.getUTCDay() === 5, monthly: mgr || next.getUTCDate() === 1}, WHEN = {weekly: 'يُفتح يوم الجمعة', monthly: 'يُفتح آخر يوم في الشهر', day_end: 'متى شئت'};
+  const day = new Date([amman(), H.day || ''].sort()[1] + 'T12:00:00Z'), next = new Date(day.getTime() + 864e5), mgr = !!(TD && TD.is_manager), OPEN = {day_end: true, weekly: mgr || day.getUTCDay() === 5, monthly: mgr || next.getUTCDate() === 1}, WHEN = {weekly: 'يُفتح يوم الجمعة', monthly: 'يُفتح آخر يوم في الشهر', day_end: 'متى شئت'};
   const du = ((TD && TD.count_due) || []).filter(x => OPEN[x.kind]), KEY0 = 'm_count_' + H.branch.id, kept = store.get(KEY0, null); let knd = du.some(x => x.kind === 'weekly') ? 'weekly' : du.some(x => x.kind === 'monthly') ? 'monthly' : 'day_end', val = {}, cid = uid(), g = null, c = null; if (kept && Date.now() - kept.at < 36e5 * 14) { val = kept.val; cid = kept.cid; if (OPEN[kept.knd]) knd = kept.knd; }
   const NM = {day_end: 'يومي', weekly: 'أسبوعي — الدواجن', monthly: 'شهري — كامل'}, poultry = r => /دواجن|دجاج/.test(r.name), keep = () => store.set(KEY0, {at: Date.now(), knd, val, cid});
   const scope = () => tree().filter(r => knd !== 'weekly' || poultry(r)), all = r => r.parts.flatMap(x => x.items), done = p => val[p.id] !== undefined && val[p.id] !== '', every = () => scope().flatMap(all);
