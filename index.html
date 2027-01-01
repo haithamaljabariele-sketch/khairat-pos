@@ -310,7 +310,7 @@ table.hist th{color:var(--muted);font-size:.82rem;font-weight:400;border-bottom:
 const Config = {
   URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co',
   KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc',
-  VERSION: '2.32',
+  VERSION: '2.33',
   // the Rongta scale's label: 22 (department) + product code (5 digits, «Code» in the scale's program) + the label's total (5 digits) + check digit; it weighs in steps of 5 grams
   SCALE: {prefix: '22', codeAt: [2, 7], valueAt: [7, 12], decimals: 2, step: 0.005},
   COMPANY: 'شركة خيرات العز للدواجن والمجمدات',
@@ -371,6 +371,8 @@ const KEY_DEFAULT = {quick: 'F5', quiet: '', cash: 'F2', card: 'F3', find: 'F4',
 let KEYS = {...KEY_DEFAULT, ...store.get('pos_keys', {})};   // set from the dashboard
 const dmy = d => String(d || '').split('-').reverse().join('/');
 const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// cartons and kinds: own barcode, name and price, one stock with their product (the id is «product:barcode»)
+const withPacks = L => L.flatMap(p => [p, ...(p.packs || []).map(k => ({...p, packs: null, id: p.id + ':' + k.code, pid: p.id, pack: k.code, name: p.name + ' — ' + k.label, price: k.price ?? r3(Number(p.price) * Number(k.qty)), unit: Number(k.qty) === 1 ? p.unit : 'piece', barcodes: [k.code], scale_code: null}))]);
 const byCode = c => CAT && CAT.products.find(p => (p.barcodes || []).includes(c));
 const gById = id => CAT.groups.find(g => g.id == id);
 const roots = () => CAT.groups.filter(g => g.parent_id === null);
@@ -453,7 +455,7 @@ function signOut(silent){
 async function loadCatalog(quiet){
   try {
     const c = await rpc('pos_catalog', {p_token: S.token});
-    CAT = {groups: c.groups, products: c.products}; store.set('pos_catalog', CAT);
+    CAT = {groups: c.groups, products: withPacks(c.products)}; store.set('pos_catalog', CAT);
     S.user = c.user; S.branch = c.branch; SHIFT = c.shift || null; S.shift = SHIFT; store.set('pos_session', S);
     if (c.code) { CODE = {letter: c.code.letter, start: c.code.start, loc: c.branch.id, next: Math.max(Number(c.code.next) || 1, CODE && CODE.loc === c.branch.id ? CODE.next : 1)}; store.set('pos_code', CODE); }
     if (c.keys) { KEYS = {...KEY_DEFAULT, ...c.keys}; store.set('pos_keys', KEYS); }
@@ -763,7 +765,7 @@ function linePrice(i){
     if (v === Number(l.p.price)) return put(null, null); if (free) return put(v, null);
     if (!pp.value) { say('اكتب كلمة المرور'); return pp.focus(); }
     const y = $('#dYes'); y.disabled = true;
-    try { const r = await rpc('pos_price_grant', {p_token: S.token, p_product: l.p.id, p_price: v, p_pass: pp.value}); if (cart[i] === l && $('#npv')) put(v, r.grant); }
+    try { const r = await rpc('pos_price_grant', {p_token: S.token, p_product: l.p.pid || l.p.id, p_price: v, p_pass: pp.value}); if (cart[i] === l && $('#npv')) put(v, r.grant); }
     catch (e) { if (e.ended) return; if ($('#npp')) { say(e.offline ? 'كلمة المرور تحتاج اتصالاً — حاول بعد عودته' : e.message); $('#npp').value = ''; y.disabled = false; } } };
   if ($('#dNo')) $('#dNo').onclick = () => { closeDlg(); deselect(); renderCart(); }; if ($('#npx')) $('#npx').onclick = () => put(null, null); $('#dYes').onclick = go;
   pv.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pp ? pp.focus() : go(); } }; if (pp) pp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
@@ -835,7 +837,7 @@ async function finish(pm){
   if (saving) return; saving = true;
   const yes = $('#dYes'); if (yes) { yes.disabled = true; yes.textContent = 'جارٍ الحفظ…'; }
   const cn = codeNow(), payload = {code_n: cn || undefined, client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), shift_id: SHIFT.id, ...pm,
-    lines: cart.map(l => ({product_id: l.p.id, qty: l.qty, barcode: l.barcode || undefined, total: l.fixed ?? undefined, price: l.np ?? undefined, shown: priceOf(l), grant: l.grant ?? undefined}))};
+    lines: cart.map(l => ({product_id: l.p.pid || l.p.id, pack: l.p.pack || undefined, qty: l.qty, barcode: l.barcode || undefined, total: l.fixed ?? undefined, price: l.np ?? undefined, shown: priceOf(l), grant: l.grant ?? undefined}))};
   // what is printed if the internet is down: the same lines at the prices on the screen
   const t = total(), local = {number: null, code: cn ? CODE.letter + '-' + cn : null, day: SHIFT.day, at: new Date().toISOString(), total: t, tax_total: taxOf(), branch: S.branch.name, cashier: S.user.name,
     pay_card: pm.pay === 'card' ? t : 0, pay_cash: pm.pay === 'card' ? 0 : t, cash_given: pm.cash_given ?? null,
